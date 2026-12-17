@@ -16,10 +16,7 @@ This folder holds every piece of the personal system in one place. Obsidian is t
 
 ## Old locations that now point here
 
-- `Desktop/Projects/mycoto` points to `restie-deskpet`. The running `Desktop/Mycoto.app` still looks there, so keep this shortcut until the app is rebuilt from `restie-deskpet`.
-- `Documents/Codex/2026-08-14/i-w` points to `restie-deskpet`.
-- `Documents/Codex/2026-10-01/do-x20/outputs/Mycoto` points to `obsidian-deskpet`.
-- `Documents/Codex/2026-10-07/files-mentioned-by-the-user-screenshot` points to `_archive/restie-deskpet-sprite-batches/2026-10-07-room-sprites-and-animations`.
+None. The old folders and shortcuts were removed on 17 Dec 2026. Run the Restie deskpet from `restie-deskpet/outputs/Mycoto.app`.
 
 ## Left in place on purpose
 

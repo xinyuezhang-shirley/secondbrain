@@ -1,6 +1,6 @@
 # Mycoto — architecture as built
 
-Mycoto is Shirley's desktop character. This repo holds the native macOS app (Swift, started as "LumiPet"). Home: `/Users/shirleyzhang/Desktop/Projects/Second Brain/restie-deskpet` (the old paths `Desktop/Projects/mycoto` and `Documents/Codex/2026-08-14/i-w` are symlinks here; the Desktop one can go once Mycoto.app is rebuilt). The Übersicht widget in `widgets/` is a retired prototype of the room; `widgets/mycoto-room.widget/data/` is now the daily-life design folder.
+Mycoto is Shirley's desktop character. This repo holds the native macOS app (Swift, started as "LumiPet"). Home: `/Users/shirleyzhang/Desktop/Projects/Second Brain/restie-deskpet`. The Übersicht widget in `widgets/` is a retired prototype of the room; `widgets/mycoto-room.widget/data/` is now the daily-life design folder.
 
 ## Pieces
 
