@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--CONFIG--><title>Mycoto · A little space for your mind</title><link rel="stylesheet" href="ui.css"></head><body>
+<div class="shell">
+ <aside class="world">
+  <div class="brand"><span class="emblem">✧</span><div>mycoto<small>YOUR SECOND BRAIN, WITH A SOUL</small></div></div>
+  <div class="sky"><i class="star one">✧</i><i class="star two">✦</i><i class="star three">✧</i><div class="moon"></div></div>
+  <div id="stage" aria-label="Animated Mycoto character"><canvas id="avatar"></canvas><div id="modelFallback">Waking up Mycoto…</div></div>
+  <div class="character-tools"><button id="pet" title="Give Mycoto a little affection">♡</button><button id="expression" title="Try another expression">✧</button><button id="motion" title="Toggle gentle movement" aria-pressed="true">≈</button></div>
+  <div class="speech" id="speech" role="status">A little space for everything on your mind.</div>
+  <div class="world-foot"><span class="dot"></span><span id="connection">Connecting to your vault</span></div>
+ </aside>
+ <main>
+  <header><div><div class="eyebrow" id="dateLabel">YOUR PERSONAL ORBIT</div><h1 id="heading">What’s on your mind?</h1></div><button class="quiet" id="refresh" title="Refresh vault">↻</button></header>
+  <nav aria-label="Sections"><button data-tab="home" class="active">✧ Home</button><button data-tab="tasks">☑ Tasks</button><button data-tab="dreams">☾ Dreams</button><button data-tab="creative">✎ Creative</button><button data-tab="ask">✦ Ask</button></nav>
+  <div id="content" class="content" aria-live="polite"></div>
+  <footer><span>Made for your mind.</span><button id="undo" class="quiet">Undo last save</button></footer>
+ </main>
+</div>
+<dialog id="captureDialog"><form id="captureForm"><div class="eyebrow">MAKE A LITTLE ROOM</div><h2>Keep this thought.</h2><label>Save as<select name="kind" id="kind"><option value="task">Task</option><option value="dream">Dream</option><option value="idea">Idea / note</option></select></label><label id="titleRow">Title<input name="title" placeholder="A name to find it by"></label><label>Your words<textarea name="body" rows="6" required placeholder="Start anywhere. English or 中文都可以。"></textarea></label><div class="dateRow"><label>Date<input type="date" name="date" required></label><label id="dueRow" class="check"><input type="checkbox" name="due">This is a deadline</label></div><div id="previewArea" hidden><div class="eyebrow" id="destination"></div><pre id="previewText"></pre></div><div class="dialog-actions"><button type="button" class="quiet" id="cancelCapture">Cancel</button><button type="submit" class="primary" id="previewButton">Preview entry →</button><button type="button" class="primary" id="saveButton" hidden>Save to Obsidian ✧</button></div></form></dialog>
+<dialog id="noteDialog"><button class="quiet close" id="closeNote">Close ×</button><h2 id="noteTitle"></h2><pre id="noteText"></pre><button class="primary" id="openNote">Open in Obsidian ↗</button></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/live2dcubismcore.min.js"></script><script src="vendor/pixi.min.js"></script><script src="vendor/cubism4.min.js"></script><script src="ui.js"></script>
+</body></html>

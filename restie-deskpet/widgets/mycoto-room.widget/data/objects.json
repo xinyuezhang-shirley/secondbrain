@@ -1,0 +1,175 @@
+{
+  "comment": "Sprite files live under Resources/room/ or art/incoming/. Missing file → fallback. Engine must not crash on missing art.",
+  "crossfade_s": { "sky": [120, 300], "lighting": [120, 300], "sunbeam": [120, 300] },
+  "layout_boxes": {
+    "window": [163, 210, 329, 262],
+    "clock": [889, 185, 124, 153],
+    "pendant": [1013, 118, 135, 262],
+    "mail_slot": [819, 366, 130, 110],
+    "bed": [48, 481, 613, 300],
+    "plant": [492, 306, 330, 435],
+    "desk": [756, 574, 506, 196],
+    "monitor": [950, 461, 148, 116],
+    "desk_lamp": [1115, 416, 139, 155],
+    "mug": [1098, 520, 74, 56],
+    "stool": [848, 620, 208, 166],
+    "bookshelf": [1262, 261, 256, 514],
+    "door": [1522, 337, 215, 420]
+  },
+  "clock": {
+    "center_art": [951, 261],
+    "face": "clock",
+    "states": {
+      "default": { "sprite": "clock.png", "fallback": "existing clock sprite with baked hands" }
+    },
+    "hands": {
+      "hour": { "sprite": "clock_hand_hour.png", "fallback": "draw a 3px navy line from center, length 28 art px, stepped to minutes" },
+      "minute": { "sprite": "clock_hand_minute.png", "fallback": "draw a 2px navy line from center, length 42 art px" }
+    }
+  },
+  "objects": [
+    {
+      "id": "sky",
+      "driven_by": "sun+weather",
+      "draw": "inside window glass",
+      "states": ["dawn", "morning", "midday", "golden", "dusk", "night"],
+      "overlays": ["clouds", "rain", "fog", "stars", "moon"],
+      "sprites": {
+        "dawn": "room_sky_dawn.png",
+        "morning": "room_sky_day.png",
+        "midday": "room_sky_day.png",
+        "golden": "room_sky_golden.png",
+        "dusk": "room_sky_dusk.png",
+        "night": "room_sky_night.png",
+        "rain": "room_sky_rain.png"
+      },
+      "fallback": "flat color fill in the glass rect (window inset ~24px): dawn #e8c4d4, day #b8d4ea, golden #f0b07a, dusk #3d3a6e, night #1a1c32, rain #7a8490"
+    },
+    {
+      "id": "sunbeam",
+      "driven_by": "sun, curtains open",
+      "states": ["off", "morning", "midday", "golden", "moonbeam"],
+      "fallback": "soft white-gold rectangle from the window, opacity 0–0.18, only if curtains != closed"
+    },
+    {
+      "id": "curtains",
+      "driven_by": "her action",
+      "states": ["open", "half", "closed"],
+      "sprites": {
+        "open": null,
+        "half": "room_curtains_half.png",
+        "closed": "room_curtains_closed.png"
+      },
+      "fallback": "two dusty-pink (#c99ea3) rectangles over the glass at 0% / 50% / 100% coverage"
+    },
+    {
+      "id": "window_sash",
+      "driven_by": "her action",
+      "states": ["closed", "open"],
+      "sprites": { "open": "room_window_open.png" },
+      "fallback": "offset the lower glass 18 art px up; never open if weather is rain or tempC < 12"
+    },
+    {
+      "id": "desk_lamp",
+      "driven_by": "her action, focus session, evening",
+      "states": ["off", "on"],
+      "sprites": { "on": "room_lamp_on.png" },
+      "light_mask": { "kind": "radial", "anchor": [1170, 500], "radius": 360, "color": [1.0, 0.88, 0.55], "blend": "screen" },
+      "fallback": "warm radial glow; no sprite swap"
+    },
+    {
+      "id": "pendant",
+      "driven_by": "evening, her action, wall switch",
+      "states": ["off", "on"],
+      "sprites": { "on": "room_pendant_on.png" },
+      "light_mask": { "kind": "radial", "anchor": [1080, 322], "radius": 280, "color": [1.0, 0.92, 0.7], "blend": "screen" },
+      "fallback": "warm radial glow"
+    },
+    {
+      "id": "monitor",
+      "driven_by": "activity work/sketch/journal only",
+      "states": ["off", "on"],
+      "sprites": { "off": "room_monitor_off.png" },
+      "light_mask": { "kind": "radial", "anchor": [1024, 510], "radius": 120, "color": [0.55, 0.82, 1.0], "blend": "screen" },
+      "fallback": "rounded rect glow on the screen when on; baked-on screen when off"
+    },
+    {
+      "id": "plant",
+      "driven_by": "water_level 0–100",
+      "states": ["healthy", "thirsty", "droopy", "bloom"],
+      "thresholds": { "droopy": 20, "thirsty": 45, "healthy": 70, "bloom": 90 },
+      "sprites": {
+        "thirsty": "room_plant_thirsty.png",
+        "droopy": "room_plant_droopy.png",
+        "bloom": "room_plant_bloom.png"
+      },
+      "fallback": "tint existing plant olive when thirsty, yellow-brown + 8px droop when droopy"
+    },
+    {
+      "id": "mug",
+      "driven_by": "tea activity + elapsed",
+      "states": ["empty", "steaming", "cold"],
+      "sprites": { "steaming": "room_mug_steam.png" },
+      "steam_lasts_s": 1800,
+      "fallback": "tiny rising ellipses for 30 min after make_tea"
+    },
+    {
+      "id": "bed",
+      "driven_by": "sleep and tidying",
+      "states": ["made", "unmade", "occupied"],
+      "sprites": { "unmade": "room_bed_unmade.png" },
+      "fallback": "nudge blanket 12px down-right and lighten when unmade; occupied uses in_bed pose on top"
+    },
+    {
+      "id": "book",
+      "driven_by": "reading",
+      "states": ["on_shelf", "in_hands", "on_bed"],
+      "sprites": { "on_bed": "room_book_on_bed.png" },
+      "fallback": "small navy rectangle; hide when on_shelf (baked into bookshelf)"
+    },
+    {
+      "id": "headphones",
+      "driven_by": "music activity",
+      "states": ["on_hook", "on_her"],
+      "sprites": { "on_hook": "room_headphones_hook.png" },
+      "fallback": "skip drawing the hook; on_her uses music animation fallback"
+    },
+    {
+      "id": "mail_slot",
+      "driven_by": "unread notifications",
+      "states": ["empty", "letter"],
+      "sprites": {
+        "letter": "mail_slot_with_letter.png",
+        "empty": "room_mail_empty.png"
+      },
+      "fallback": "hide the letter sprite when empty (current Swift behavior)"
+    },
+    {
+      "id": "door",
+      "driven_by": "summon state",
+      "states": ["closed", "open"],
+      "sprites": { "closed": "door_closed.png", "open": "room_door_open.png" },
+      "fallback": "dark rectangle over the door opening when she is away"
+    },
+    {
+      "id": "watering_can",
+      "driven_by": "water_plants",
+      "states": ["by_plant", "in_hands", "hidden"],
+      "sprites": { "by_plant": "room_watering_can.png" },
+      "fallback": "hide; watering uses emote droplet"
+    },
+    {
+      "id": "wall_calendar",
+      "driven_by": "real date",
+      "states": ["default"],
+      "sprites": { "default": "room_calendar.png" },
+      "fallback": "tiny pixel date string between window and plant at (430, 250), font 9px navy"
+    },
+    {
+      "id": "room_tint",
+      "driven_by": "sun elevation",
+      "states": ["continuous"],
+      "fallback": "multiply overlay: day none, golden (1,0.85,0.65)×0.15, dusk (0.4,0.4,0.7)×0.35, night (0.12,0.14,0.25)×0.55, plus lamp/monitor masks"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Kept locally, not in the repo
+_archive/
+obsidian-vault
+
+# Builds and caches
+*.app
+.build/
+.swiftpm/
+DerivedData/
+module-cache/
+__pycache__/
+node_modules/
+
+# Plugin settings written by Obsidian
+obsidian-deskpet/plugin/data.json
+
+# Secrets
+.env
+.env.*
+.dev.vars
+
+# macOS
+.DS_Store
+Icon?

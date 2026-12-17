@@ -1,0 +1,56 @@
+{
+    "Type": "Live2D Expression",
+    "IsModelCustomizationExpression": false,
+    "Parameters": [
+        {
+            "Id": "Param36",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param37",
+            "Value": 1.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param32",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param34",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param71",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param33",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param64",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param72",
+            "Value": 0.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param73",
+            "Value": 1.0,
+            "Blend": "Add"
+        },
+        {
+            "Id": "Param30",
+            "Value": 0.0,
+            "Blend": "Add"
+        }
+    ]
+}

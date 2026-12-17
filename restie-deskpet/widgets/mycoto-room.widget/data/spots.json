@@ -1,0 +1,132 @@
+{
+  "canvas": { "width": 1774, "height": 887, "origin": "top-left" },
+  "floor_y": 758,
+  "comment": "Feet = where her shoes meet the floor (or mattress). occluders_from_z: furniture with z_index >= this draws in front of her. Tune x/y here, not in Swift.",
+  "spots": [
+    {
+      "id": "door",
+      "x": 1472,
+      "y": 758,
+      "facing": "left",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["door"],
+      "notes": "Facing into the room. Flip to right when leaving."
+    },
+    {
+      "id": "bed_side",
+      "x": 230,
+      "y": 758,
+      "facing": "left",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["bed"],
+      "notes": "On the floor at the pillow end. Climb down lands here."
+    },
+    {
+      "id": "bed_sitting",
+      "x": 250,
+      "y": 700,
+      "facing": "right",
+      "pose": "sit",
+      "occluders_from_z": 8,
+      "interact": ["bed"],
+      "notes": "On the mattress edge. Transition from bed_side."
+    },
+    {
+      "id": "in_bed",
+      "x": 310,
+      "y": 640,
+      "facing": "right",
+      "pose": "lie",
+      "occluders_from_z": 8,
+      "interact": ["bed"],
+      "notes": "On the mattress, in front of the pillow. Plant (z8) can overlap her right if she drifts."
+    },
+    {
+      "id": "plant",
+      "x": 395,
+      "y": 758,
+      "facing": "right",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["plant", "watering_can"]
+    },
+    {
+      "id": "window",
+      "x": 300,
+      "y": 758,
+      "facing": "back",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["window", "curtains"]
+    },
+    {
+      "id": "desk_chair",
+      "x": 948,
+      "y": 660,
+      "facing": "back",
+      "pose": "sit",
+      "occluders_from_z": 10,
+      "interact": ["monitor", "notebook", "desk_lamp", "mug"],
+      "notes": "Seated on the stool, back to the viewer. Monitor (z10+) draws in front of her arms."
+    },
+    {
+      "id": "bookshelf",
+      "x": 1185,
+      "y": 758,
+      "facing": "right",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["bookshelf", "headphones"]
+    },
+    {
+      "id": "rug_center",
+      "x": 1080,
+      "y": 772,
+      "facing": "front",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": []
+    },
+    {
+      "id": "rug_sitting",
+      "x": 1080,
+      "y": 772,
+      "facing": "front",
+      "pose": "sit",
+      "occluders_from_z": 17,
+      "interact": [],
+      "notes": "Same feet as rug_center; sitting is a pose, not a walk."
+    },
+    {
+      "id": "mail_slot",
+      "x": 884,
+      "y": 758,
+      "facing": "back",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["mail_slot"]
+    },
+    {
+      "id": "lamp_reach",
+      "x": 1120,
+      "y": 758,
+      "facing": "back",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["desk_lamp", "pendant"],
+      "notes": "Standing beside the desk to hit the lamp. Pendant is also toggled from the wall switch, not this spot."
+    },
+    {
+      "id": "mug",
+      "x": 1040,
+      "y": 758,
+      "facing": "back",
+      "pose": "stand",
+      "occluders_from_z": 17,
+      "interact": ["mug"],
+      "notes": "Making tea at the desk edge. Sipping while seated uses desk_chair."
+    }
+  ]
+}

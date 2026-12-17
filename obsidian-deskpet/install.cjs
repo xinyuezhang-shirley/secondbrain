@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const vault='/Users/shirleyzhang/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian ICloud';
+const config=path.join(vault,'.obsidian'),dest=path.join(config,'plugins/mycoto-companion');
+if(!fs.existsSync(config))throw Error('Expected Obsidian vault not found.');
+if(fs.existsSync(dest))throw Error('Mycoto is already installed; refusing to overwrite an existing installation.');
+fs.cpSync(path.join(__dirname,'plugin'),dest,{recursive:true,errorOnExist:true});
+const plugins=path.join(config,'community-plugins.json');
+const existing=fs.readFileSync(plugins,'utf8'),enabled=JSON.parse(existing);
+if(!Array.isArray(enabled))throw Error('Unexpected community plugin settings.');
+fs.writeFileSync(path.join(__dirname,'community-plugins.before-mycoto.json'),existing,{flag:'wx'});
+if(!enabled.includes('mycoto-companion'))enabled.push('mycoto-companion');
+fs.writeFileSync(plugins,JSON.stringify(enabled,null,2));
+console.log('Installed Mycoto. Existing enabled-plugin settings backed up beside this installer. Reload Obsidian to activate.');

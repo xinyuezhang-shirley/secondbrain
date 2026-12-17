@@ -1,0 +1,28 @@
+{
+  "canvas_art": { "width": 1774, "height": 887, "origin": "top-left" },
+  "mycoto_art_height": 245,
+  "floor_y": 758,
+  "notes": [
+    "All coordinates in this folder are art-space on the 1774×887 room unless noted.",
+    "Existing walk/reaction frames are not on one canvas: front/back 265×336, left 212×318, right 212×317, reactions 360×340.",
+    "Opaque bbox bottom is y=332 on every reaction frame (8px padding). Sleep frames sit higher in the canvas (opaque from y=147), so they look shorter unless scaled by mycoto_art_height.",
+    "The Swift room currently scales every pose to mycoto_art_height (245) with feet at the spot, smooth interpolation.",
+    "No true back-seated, lying-in-bed, watering, curtain, or emote sprites exist yet. Fallbacks are in animations.json."
+  ],
+  "walk_frames": {
+    "front": { "files": ["frames/front_1.png", "frames/front_2.png", "frames/front_3.png"], "size": [265, 336], "fps": 8, "loop": [0, 1, 2, 1] },
+    "back": { "files": ["frames/back_1.png", "frames/back_2.png", "frames/back_3.png"], "size": [265, 336], "fps": 8, "loop": [0, 1, 2, 1] },
+    "left": { "files": ["frames/left_1.png", "frames/left_2.png", "frames/left_3.png"], "size": [212, 318], "fps": 8, "loop": [0, 1, 2, 1] },
+    "right": { "files": ["frames/right_1.png", "frames/right_2.png", "frames/right_3.png"], "size": [212, 317], "fps": 8, "loop": [0, 1, 2, 1] }
+  },
+  "reactions": {
+    "click": { "files": ["reactions/click_1.png", "reactions/click_2.png", "reactions/click_3.png"], "size": [360, 340], "opaque_bbox": [56, 17, 304, 332] },
+    "drag": { "files": ["reactions/drag_1.png", "reactions/drag_2.png", "reactions/drag_3.png"], "size": [360, 340], "opaque_bbox": [60, 27, 300, 332] },
+    "focus": { "files": ["reactions/focus_1.png", "reactions/focus_2.png", "reactions/focus_3.png"], "size": [360, 340], "opaque_bbox": [67, 47, 293, 332] },
+    "work": { "files": ["reactions/work_1.png", "reactions/work_2.png", "reactions/work_3.png"], "size": [360, 340], "opaque_bbox": [58, 32, 301, 332] },
+    "sleep": { "files": ["reactions/sleep_1.png", "reactions/sleep_2.png", "reactions/sleep_3.png"], "size": [360, 340], "opaque_bbox": [87, 147, 273, 332], "note": "Upright-ish snooze, not lying down." },
+    "notify": { "files": ["reactions/notify_1.png", "reactions/notify_2.png", "reactions/notify_3.png"], "size": [360, 340], "opaque_bbox": [53, 17, 306, 332] }
+  },
+  "sheet": { "file": "sprite-sheet.png", "size": [2048, 2048] },
+  "room_pack": "Sources/LumiPet/Resources/room/ (copied from cleaned v3). No curtains/sky/lamp-on/monitor-off/door-open/clock-hands yet."
+}

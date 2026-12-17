@@ -1,0 +1,52 @@
+{
+  "comment": "Editable copy is created at ~/Library/Application Support/Mycoto/app-categories.json. Match is case-insensitive against the frontmost app's name or bundle id. Never window titles.",
+  "focus": [
+    "Cursor",
+    "Code",
+    "Visual Studio Code",
+    "Xcode",
+    "Terminal",
+    "iTerm",
+    "iTerm2",
+    "Warp",
+    "Obsidian",
+    "Figma",
+    "Notion",
+    "Linear",
+    "Sublime",
+    "Zed",
+    "IntelliJ",
+    "WebStorm",
+    "GoLand",
+    "PyCharm",
+    "Android Studio"
+  ],
+  "media": [
+    "Spotify",
+    "Music",
+    "TV",
+    "IINA",
+    "VLC",
+    "QuickTime",
+    "YouTube"
+  ],
+  "chat": [
+    "Messages",
+    "Slack",
+    "Discord",
+    "Mail",
+    "Telegram",
+    "WhatsApp",
+    "Signal",
+    "iChat"
+  ],
+  "browser": [
+    "Safari",
+    "Chrome",
+    "Firefox",
+    "Arc",
+    "Brave",
+    "Edge",
+    "Orion"
+  ]
+}

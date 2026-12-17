@@ -1,0 +1,100 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "mycoto.moc3",
+    "Textures": [
+      "mycoto.4096/texture_00.png"
+    ],
+    "Physics": "mycoto.physics3.json",
+    "DisplayInfo": "mycoto.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "➡️wink",
+        "File": "➡️wink.exp3.json"
+      },
+      {
+        "Name": "⬅wink",
+        "File": "⬅wink.exp3.json"
+      },
+      {
+        "Name": "一键清除",
+        "File": "一键清除.exp3.json"
+      },
+      {
+        "Name": "呆",
+        "File": "呆.exp3.json"
+      },
+      {
+        "Name": "哭哭眼",
+        "File": "哭哭眼.exp3.json"
+      },
+      {
+        "Name": "大于小于",
+        "File": "大于小于.exp3.json"
+      },
+      {
+        "Name": "旋涡眼",
+        "File": "旋涡眼.exp3.json"
+      },
+      {
+        "Name": "星星眼",
+        "File": "星星眼.exp3.json"
+      },
+      {
+        "Name": "流汗",
+        "File": "流汗.exp3.json"
+      },
+      {
+        "Name": "流汗挂件",
+        "File": "流汗挂件.exp3.json"
+      },
+      {
+        "Name": "爱心眼",
+        "File": "爱心眼.exp3.json"
+      },
+      {
+        "Name": "生气",
+        "File": "生气.exp3.json"
+      },
+      {
+        "Name": "腮红",
+        "File": "腮红.exp3.json"
+      },
+      {
+        "Name": "血迹",
+        "File": "血迹.exp3.json"
+      },
+      {
+        "Name": "雷",
+        "File": "雷.exp3.json"
+      },
+      {
+        "Name": "面中腮红",
+        "File": "面中腮红.exp3.json"
+      },
+      {
+        "Name": "黑脸",
+        "File": "黑脸.exp3.json"
+      },
+      {
+        "Name": "黑脸小",
+        "File": "黑脸小.exp3.json"
+      }
+    ]
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": []
+    }
+  ]
+}

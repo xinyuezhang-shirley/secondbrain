@@ -1,0 +1,108 @@
+{
+  "comment": "The floor is one walkable line. Sitting and lying are transitions, not walks. walk_speed_art_px_per_s is tunable.",
+  "walk_speed_art_px_per_s": 110,
+  "floor": {
+    "y": 758,
+    "x_min": 90,
+    "x_max": 1505,
+    "rug_y": 772,
+    "rug_x": [900, 1250]
+  },
+  "nodes": [
+    "door",
+    "bookshelf",
+    "lamp_reach",
+    "desk_chair",
+    "mug",
+    "rug_center",
+    "mail_slot",
+    "plant",
+    "window",
+    "bed_side"
+  ],
+  "edges": [
+    ["door", "bookshelf"],
+    ["bookshelf", "lamp_reach"],
+    ["lamp_reach", "mug"],
+    ["mug", "desk_chair"],
+    ["lamp_reach", "rug_center"],
+    ["rug_center", "mail_slot"],
+    ["mail_slot", "plant"],
+    ["plant", "window"],
+    ["window", "bed_side"],
+    ["mail_slot", "bed_side"]
+  ],
+  "transitions": [
+    {
+      "id": "sit_desk",
+      "from": "mug",
+      "to": "desk_chair",
+      "kind": "sit_down",
+      "duration_s": [0.6, 1.0],
+      "animation": "sit_down"
+    },
+    {
+      "id": "stand_desk",
+      "from": "desk_chair",
+      "to": "mug",
+      "kind": "stand_up",
+      "duration_s": [0.5, 0.9],
+      "animation": "stand_up"
+    },
+    {
+      "id": "sit_rug",
+      "from": "rug_center",
+      "to": "rug_sitting",
+      "kind": "sit_down",
+      "duration_s": [0.5, 0.8],
+      "animation": "sit_rug"
+    },
+    {
+      "id": "stand_rug",
+      "from": "rug_sitting",
+      "to": "rug_center",
+      "kind": "stand_up",
+      "duration_s": [0.4, 0.7],
+      "animation": "stand_up"
+    },
+    {
+      "id": "onto_bed_edge",
+      "from": "bed_side",
+      "to": "bed_sitting",
+      "kind": "climb",
+      "duration_s": [0.7, 1.1],
+      "animation": "get_in_bed"
+    },
+    {
+      "id": "into_bed",
+      "from": "bed_sitting",
+      "to": "in_bed",
+      "kind": "lie_down",
+      "duration_s": [0.8, 1.4],
+      "animation": "get_in_bed"
+    },
+    {
+      "id": "sit_up_in_bed",
+      "from": "in_bed",
+      "to": "bed_sitting",
+      "kind": "sit_up",
+      "duration_s": [0.7, 1.2],
+      "animation": "get_in_bed",
+      "play": "reverse"
+    },
+    {
+      "id": "off_bed",
+      "from": "bed_sitting",
+      "to": "bed_side",
+      "kind": "climb_down",
+      "duration_s": [0.6, 1.0],
+      "animation": "get_in_bed",
+      "play": "reverse"
+    }
+  ],
+  "rules": [
+    "Walking only happens between stand spots on the floor/rug. Never lerp y from in_bed (640) to door (758) — always climb_down first.",
+    "desk_chair is reached via sit_desk from mug (or lamp_reach → mug). Do not walk a diagonal through the stool.",
+    "If a path is missing, walk along floor y using x order: bed_side < window < plant < mail_slot < rug_center < mug < lamp_reach < bookshelf < door."
+  ]
+}

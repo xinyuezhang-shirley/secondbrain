@@ -1,0 +1,264 @@
+{
+  "anchor_default": "feet",
+  "fps_default": 8,
+  "comment": "New strips drop in by filename (art/incoming/ or Resources/room/sprites/). Missing file → fallback. Log every fallback so missing art is visible. Feet = bottom-center of the opaque bbox unless anchor_px is set.",
+  "naming": "mycoto_<animation>_<facing>_<frame>.png after slicing; strips are mycoto_<animation>.png",
+  "emotes": {
+    "strip": "mycoto_emotes.png",
+    "expected_count": 10,
+    "size_hint_px": "about her head (~40–56 art px)",
+    "ids": ["zzz", "note", "heart", "bang", "question", "sweat", "bulb", "think", "steam", "droplet"],
+    "fallback": "draw 10×10 pixel glyphs in navy/dusty-pink; skip if even that is too noisy"
+  },
+  "existing": {
+    "walk_front": { "files": ["frames/front_1.png", "frames/front_2.png", "frames/front_3.png"], "size": [265, 336], "loop": [0, 1, 2, 1], "fps": 8 },
+    "walk_back": { "files": ["frames/back_1.png", "frames/back_2.png", "frames/back_3.png"], "size": [265, 336], "loop": [0, 1, 2, 1], "fps": 8 },
+    "walk_left": { "files": ["frames/left_1.png", "frames/left_2.png", "frames/left_3.png"], "size": [212, 318], "loop": [0, 1, 2, 1], "fps": 8 },
+    "walk_right": { "files": ["frames/right_1.png", "frames/right_2.png", "frames/right_3.png"], "size": [212, 317], "loop": [0, 1, 2, 1], "fps": 8 },
+    "click": { "files": ["reactions/click_1.png", "reactions/click_2.png", "reactions/click_3.png"], "size": [360, 340] },
+    "drag": { "files": ["reactions/drag_1.png", "reactions/drag_2.png", "reactions/drag_3.png"], "size": [360, 340] },
+    "focus": { "files": ["reactions/focus_1.png", "reactions/focus_2.png", "reactions/focus_3.png"], "size": [360, 340] },
+    "work": { "files": ["reactions/work_1.png", "reactions/work_2.png", "reactions/work_3.png"], "size": [360, 340] },
+    "sleep": { "files": ["reactions/sleep_1.png", "reactions/sleep_2.png", "reactions/sleep_3.png"], "size": [360, 340], "note": "Upright snooze. Not lying down. Scale to mycoto_art_height." },
+    "notify": { "files": ["reactions/notify_1.png", "reactions/notify_2.png", "reactions/notify_3.png"], "size": [360, 340] }
+  },
+  "micro_idles": {
+    "comment": "Played over a looping activity at random intervals. Do not change spot.",
+    "blink": { "interval_s": [4, 12], "fallback": "skip (no blink frames yet)" },
+    "shift": { "interval_s": [8, 20], "fallback": "hold a walk frame 200ms then resume" },
+    "look_around": { "interval_s": [12, 30], "fallback": "swap to notify frame 1 for 400ms" },
+    "sip": { "interval_s": [25, 60], "requires": "mug.steaming or mug.cold", "fallback": "steam emote" },
+    "yawn": { "when": "energy < 35", "interval_s": [20, 40], "fallback": "sleep frame 1 for 500ms" }
+  },
+  "animations": {
+    "walk": {
+      "kind": "locomotion",
+      "facing_from_velocity": true,
+      "loop": true,
+      "fps": 8,
+      "fallback": { "use": "walk_{facing}" }
+    },
+    "idle_front": {
+      "loop": true,
+      "fps": 4,
+      "fallback": { "use": "walk_front", "frames": [1] }
+    },
+    "idle_back": {
+      "loop": true,
+      "fps": 4,
+      "fallback": { "use": "walk_back", "frames": [1] }
+    },
+    "idle_side": {
+      "loop": true,
+      "fps": 4,
+      "fallback": { "use": "walk_{facing}", "frames": [1] }
+    },
+    "sit_down": {
+      "strip": null,
+      "frames": 2,
+      "loop": false,
+      "fps": 8,
+      "fallback": { "use": "walk_back", "frames": [1], "note": "lerp y to desk_chair over the transition duration" }
+    },
+    "stand_up": {
+      "loop": false,
+      "fps": 8,
+      "fallback": { "use": "walk_{facing}", "frames": [1] }
+    },
+    "type_back": {
+      "strip": "mycoto_type_back.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "facing": "back",
+      "pose": "sit",
+      "fallback": { "use": "work", "emote": null }
+    },
+    "sleep_bed": {
+      "strip": "mycoto_sleep_bed.png",
+      "frames": 2,
+      "fps": 2,
+      "loop": true,
+      "facing": "right",
+      "pose": "lie",
+      "fallback": { "use": "sleep", "emote": "zzz", "note": "upright on mattress until lying art exists" }
+    },
+    "sleep_turn": {
+      "strip": "mycoto_sleep_turn.png",
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "facing": "right",
+      "pose": "lie",
+      "fallback": { "use": "sleep", "frames": [0, 1, 2] }
+    },
+    "get_in_bed": {
+      "strip": "mycoto_get_in_bed.png",
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "facing": "right",
+      "fallback": { "use": "sleep", "note": "play while lerping bed_side → bed_sitting → in_bed" }
+    },
+    "water_plant": {
+      "strip": "mycoto_water_plant.png",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "facing": "right",
+      "fallback": { "use": "work", "emote": "droplet" }
+    },
+    "music": {
+      "strip": "mycoto_music.png",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "facing": "front",
+      "pose": "sit",
+      "tempo_scales_fps": true,
+      "fallback": { "use": "focus", "emote": "note" }
+    },
+    "curtains": {
+      "strip": "mycoto_curtains.png",
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "facing": "back",
+      "fallback": { "use": "walk_back", "frames": [2], "emote": null, "note": "hold reach-ish back frame" }
+    },
+    "stretch": {
+      "strip": "mycoto_stretch.png",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "facing": "front",
+      "fallback": { "use": "click" }
+    },
+    "read_stand": {
+      "strip": "mycoto_read_stand.png",
+      "frames": 3,
+      "fps": 4,
+      "loop": true,
+      "facing": "front",
+      "fallback": { "use": "idle_front", "emote": "think" }
+    },
+    "read_bed": {
+      "strip": "mycoto_read_bed.png",
+      "frames": 2,
+      "fps": 3,
+      "loop": true,
+      "facing": "right",
+      "pose": "sit",
+      "fallback": { "use": "sleep", "emote": "think" }
+    },
+    "tea": {
+      "strip": "mycoto_tea.png",
+      "frames": 3,
+      "fps": 5,
+      "loop": false,
+      "facing": "front",
+      "fallback": { "use": "focus", "emote": "steam" }
+    },
+    "window_gaze": {
+      "strip": "mycoto_window_gaze.png",
+      "frames": 2,
+      "fps": 2,
+      "loop": true,
+      "facing": "back",
+      "fallback": { "use": "walk_back", "frames": [1] }
+    },
+    "doze_desk": {
+      "strip": "mycoto_doze_desk.png",
+      "frames": 3,
+      "fps": 3,
+      "loop": true,
+      "facing": "back",
+      "pose": "sit",
+      "fallback": { "use": "sleep" }
+    },
+    "check_mail": {
+      "strip": "mycoto_check_mail.png",
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "facing": "right",
+      "fallback": { "use": "notify" }
+    },
+    "journal": {
+      "strip": "mycoto_journal.png",
+      "frames": 3,
+      "fps": 5,
+      "loop": true,
+      "facing": "right",
+      "pose": "sit",
+      "fallback": { "use": "work" }
+    },
+    "wave": {
+      "strip": "mycoto_wave.png",
+      "frames": 3,
+      "fps": 8,
+      "loop": false,
+      "facing": "front",
+      "fallback": { "use": "click" }
+    },
+    "happy": {
+      "strip": "mycoto_happy.png",
+      "frames": 3,
+      "fps": 8,
+      "loop": false,
+      "facing": "front",
+      "fallback": { "use": "click" }
+    },
+    "flustered": {
+      "strip": "mycoto_flustered.png",
+      "frames": 2,
+      "fps": 6,
+      "loop": false,
+      "facing": "front",
+      "fallback": { "use": "notify", "emote": "sweat" }
+    },
+    "think": {
+      "strip": "mycoto_think.png",
+      "frames": 2,
+      "fps": 3,
+      "loop": true,
+      "facing": "front",
+      "pose": "sit",
+      "fallback": { "use": "focus", "emote": "think" }
+    },
+    "sketch": {
+      "strip": "mycoto_sketch.png",
+      "frames": 3,
+      "fps": 5,
+      "loop": true,
+      "facing": "right",
+      "pose": "sit",
+      "fallback": { "use": "work" }
+    },
+    "tidy": {
+      "strip": "mycoto_tidy.png",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "facing": "right",
+      "fallback": { "use": "work" }
+    },
+    "sit_rug": {
+      "strip": "mycoto_sit_rug.png",
+      "frames": 2,
+      "fps": 2,
+      "loop": true,
+      "facing": "front",
+      "pose": "sit",
+      "fallback": { "use": "focus" }
+    },
+    "make_bed": {
+      "strip": "mycoto_make_bed.png",
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "facing": "right",
+      "fallback": { "use": "work" }
+    }
+  }
+}

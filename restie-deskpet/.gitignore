@@ -1,0 +1,23 @@
+# Build outputs
+outputs/
+*.app
+.build/
+.swiftpm/
+DerivedData/
+work/module-cache/
+module-cache/
+
+# Separate checkouts and scratch (site repo worktrees, image generation, audits)
+work/
+
+# Generated widget assets are rebuilt by script
+widgets/mycoto-room.widget/assets/
+widgets/mycoto-room.widget/lib/*.generated.js
+
+# Secrets
+.env
+.env.*
+.dev.vars
+
+# macOS
+.DS_Store

@@ -1,0 +1,83 @@
+{
+  "scale": [0, 100],
+  "tick": "apply decay every real second using per_hour rates; sleeping uses asleep rates",
+  "needs": {
+    "energy": {
+      "start": 80,
+      "decay_per_hour_awake": 4.5,
+      "decay_per_hour_asleep": -12,
+      "late_night_extra_per_hour_after_21": 3,
+      "low": 35,
+      "critical": 18,
+      "restored_by": ["sleep", "nap", "doze_desk"],
+      "notes": "Drives sleep after 22:00. Low energy → yawn emote and slower walk (0.7×)."
+    },
+    "focus_urge": {
+      "start": 40,
+      "decay_per_hour_awake": -2.5,
+      "decay_per_hour_idle": -4,
+      "morning_bonus_6_to_15": 1.5,
+      "low": 30,
+      "critical": 15,
+      "restored_by": ["work_computer", "sketch", "journal"],
+      "context": "rises faster when user.appCategory is focus",
+      "notes": "Value is how satisfied her focus is (despite the name). It drops when idle and in the morning/early afternoon; working restores it. Pressure to work grows as this number gets low."
+    },
+    "calm": {
+      "start": 70,
+      "decay_per_hour_awake": 1.2,
+      "rain_extra_per_hour": 3,
+      "long_work_extra_per_hour": 2.5,
+      "notifications_hit": 4,
+      "low": 40,
+      "critical": 22,
+      "restored_by": ["listen_music", "make_tea", "look_window", "read_shelf", "read_bed", "read_rug"]
+    },
+    "curiosity": {
+      "start": 55,
+      "decay_per_hour_awake": 2.0,
+      "decay_per_hour_idle": 3.5,
+      "low": 40,
+      "critical": 20,
+      "restored_by": ["read_shelf", "look_window", "read_rug", "check_mail"]
+    },
+    "tidiness": {
+      "start": 75,
+      "decay_per_hour_awake": 1.0,
+      "mess_on": ["sleep", "read_bed", "work_computer"],
+      "low": 45,
+      "critical": 25,
+      "restored_by": ["make_bed", "tidy"]
+    },
+    "thirst": {
+      "start": 50,
+      "decay_per_hour_awake": 3.0,
+      "low": 35,
+      "critical": 15,
+      "restored_by": ["make_tea", "sip_tea"],
+      "notes": "Low thirst = she wants tea. (Need is inverted English: the number is 'how quenched'.)"
+    },
+    "plant_care": {
+      "start": 80,
+      "decay_per_hour_always": 3.33,
+      "low": 45,
+      "critical": 20,
+      "restored_by": ["water_plants"],
+      "mirrors": "plant.water_level",
+      "notes": "~30 h from full to empty. Droopy below objects.plant.thresholds.droopy."
+    },
+    "social": {
+      "start": 60,
+      "decay_per_hour_awake": 0.8,
+      "user_nearby_extra_per_hour": 1.5,
+      "low": 30,
+      "critical": 12,
+      "restored_by": ["wave", "peek_door", "summoned_out"],
+      "notes": "user nearby = idleSeconds < 30 and she is home."
+    }
+  },
+  "pressure": {
+    "formula": "max(0, (low - value) / low) + 1.5 * max(0, (critical - value) / critical)",
+    "comment": "0 when above 'low'. Grows as the need drops through low then critical."
+  }
+}

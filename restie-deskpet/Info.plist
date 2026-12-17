@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDisplayName</key><string>Mycoto</string>
+  <key>CFBundleExecutable</key><string>Mycoto</string>
+  <key>CFBundleIdentifier</key><string>com.shirley.mycoto.v5-9</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Mycoto</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>6.0</string>
+  <key>CFBundleVersion</key><string>36</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCalendarsUsageDescription</key><string>Mycoto can remind Shirley about upcoming calendar events.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Mycoto can remind Shirley about upcoming calendar events. Event titles stay on this Mac.</string>
+  <key>NSRemindersUsageDescription</key><string>Mycoto can remind Shirley about reminders that are due soon.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Mycoto uses your location only on this Mac to compute sunrise, sunset, and local weather for her room. Coordinates go only to Open-Meteo (no account). Deny this and she uses Stanford.</string>
+  <key>NSLocationUsageDescription</key><string>Mycoto uses your location only on this Mac to compute sunrise, sunset, and local weather for her room. Coordinates go only to Open-Meteo (no account). Deny this and she uses Stanford.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Mycoto asks Spotify and Music whether a song is playing so she can listen along. It does not read track names, lyrics, or playlists.</string>
+</dict>
+</plist>

@@ -1,0 +1,217 @@
+{
+  "canvas": {
+    "width": 280,
+    "height": 360
+  },
+  "animations": {
+    "sit_down": {
+      "frames": [
+        "mycoto_sit_down_1.png",
+        "mycoto_sit_down_2.png"
+      ],
+      "source": "exec-ba89c787-127e-4319-a6e2-551218a2c18e-5bc3842d-1278-4939-9d07-ad2cc9e21ffd.png"
+    },
+    "get_in_bed": {
+      "frames": [
+        "mycoto_get_in_bed_1.png",
+        "mycoto_get_in_bed_2.png",
+        "mycoto_get_in_bed_3.png"
+      ],
+      "source": "exec-26ad4201-0d5a-4fa4-b780-be8bf32eb9de-4248faa8-0d61-4654-936b-a030bbbf2d69.png"
+    },
+    "journal": {
+      "frames": [
+        "mycoto_journal_1.png",
+        "mycoto_journal_2.png",
+        "mycoto_journal_3.png"
+      ],
+      "source": "exec-5bd39bd2-3ee7-4633-99a6-3510fe3a85d7-ddaf247b-76d2-4648-a323-2058efd8e1d7.png"
+    },
+    "flustered": {
+      "frames": [
+        "mycoto_flustered_1.png",
+        "mycoto_flustered_2.png",
+        "mycoto_flustered_3.png"
+      ],
+      "source": "exec-4b65c8b9-966b-4a9e-b211-f5bea1b5c6a6-daade292-4661-490a-a38e-438b577038e9.png"
+    },
+    "idle_front": {
+      "frames": [
+        "mycoto_idle_front_1.png",
+        "mycoto_idle_front_2.png",
+        "mycoto_idle_front_3.png"
+      ],
+      "source": "exec-15268e9d-a838-4170-a86a-d568b0433703-184505ea-3324-4912-8a68-ce02333db58a.png"
+    },
+    "window_gaze": {
+      "frames": [
+        "mycoto_window_gaze_1.png",
+        "mycoto_window_gaze_2.png"
+      ],
+      "source": "exec-601b43eb-4b69-405a-8138-875884b7d38f-288ae36a-a766-4436-99a4-379e06a275a9.png"
+    },
+    "wave": {
+      "frames": [
+        "mycoto_wave_1.png",
+        "mycoto_wave_2.png",
+        "mycoto_wave_3.png"
+      ],
+      "source": "exec-59c6feb5-4ab3-4d5f-9fd7-7062d027a031-96f78f45-4cff-41e6-b54a-2eca80aa1ac5.png"
+    },
+    "happy": {
+      "frames": [
+        "mycoto_happy_1.png",
+        "mycoto_happy_2.png",
+        "mycoto_happy_3.png"
+      ],
+      "source": "exec-2748fba9-3d83-4fc1-bda9-baad3f747937-073934d0-3b34-477e-850c-b516179ac45c.png"
+    },
+    "curtains": {
+      "frames": [
+        "mycoto_curtains_1.png",
+        "mycoto_curtains_2.png",
+        "mycoto_curtains_3.png"
+      ],
+      "source": "exec-64020db6-9258-466d-a858-727a81a21b5c-fd89cd2c-3545-448a-a20c-6bd106111696.png"
+    },
+    "stretch": {
+      "frames": [
+        "mycoto_stretch_1.png",
+        "mycoto_stretch_2.png",
+        "mycoto_stretch_3.png"
+      ],
+      "source": "exec-85064d60-518d-4638-a541-dd37e9d3519e-6acb4713-86dc-4961-af8d-c27515b5afa5.png"
+    },
+    "tea": {
+      "frames": [
+        "mycoto_tea_1.png",
+        "mycoto_tea_2.png",
+        "mycoto_tea_3.png"
+      ],
+      "source": "exec-aa35a21b-ce43-4fa3-93db-447d00f6b4a6-4ebb5c7c-fe5f-4db6-8cae-089ce1fe8c14.png"
+    },
+    "water_plant": {
+      "frames": [
+        "mycoto_water_plant_1.png",
+        "mycoto_water_plant_2.png",
+        "mycoto_water_plant_3.png",
+        "mycoto_water_plant_4.png"
+      ],
+      "source": "exec-b988a921-8224-42b5-8527-e9b22c8ac3c5-44bc404d-cacc-43d3-88bf-08445e7b9613.png"
+    },
+    "type_back": {
+      "frames": [
+        "mycoto_type_back_1.png",
+        "mycoto_type_back_2.png",
+        "mycoto_type_back_3.png",
+        "mycoto_type_back_4.png"
+      ],
+      "source": "exec-04819180-b0a4-4f70-876b-ee1e6e015e59-dc78e4c8-0b89-4f40-889d-fb4fe1d99aa7.png"
+    },
+    "sleep_turn": {
+      "frames": [
+        "mycoto_sleep_turn_1.png",
+        "mycoto_sleep_turn_2.png",
+        "mycoto_sleep_turn_3.png"
+      ],
+      "source": "exec-b7ae0868-3d19-4bab-b45e-36accda7c18e-276ec537-69a3-455e-afda-c510910c3be3.png"
+    },
+    "read_stand": {
+      "frames": [
+        "mycoto_read_stand_1.png",
+        "mycoto_read_stand_2.png",
+        "mycoto_read_stand_3.png"
+      ],
+      "source": "exec-a327be1f-fc20-4943-925e-67985e8816f6-ded4b616-11e9-4ec0-91f9-cf3c24e310c3.png"
+    },
+    "sleep_bed": {
+      "frames": [
+        "mycoto_sleep_bed_1.png",
+        "mycoto_sleep_bed_2.png"
+      ],
+      "source": "exec-b592cf89-9964-484f-89f3-80e5bb27730f-d9a070d8-5092-44cb-a931-1da17d0bdfb3.png"
+    },
+    "music": {
+      "frames": [
+        "mycoto_music_1.png",
+        "mycoto_music_2.png",
+        "mycoto_music_3.png"
+      ],
+      "source": "exec-80972528-baa5-45fc-ad69-0a04481e9d7d-efdb77d6-87f4-49b3-8df0-4a5eaa7fe891.png"
+    },
+    "tidy": {
+      "frames": [
+        "mycoto_tidy_1.png",
+        "mycoto_tidy_2.png",
+        "mycoto_tidy_3.png"
+      ],
+      "source": "exec-cf16b9e7-c66e-4e81-a3bd-9d3cb0e679ba-3b597e1c-aa38-47d6-a4f5-059b234f6408.png"
+    },
+    "sit_rug": {
+      "frames": [
+        "mycoto_sit_rug_1.png",
+        "mycoto_sit_rug_2.png",
+        "mycoto_sit_rug_3.png"
+      ],
+      "source": "exec-f4fb9bb5-72fc-4844-9d18-a86b3f0efa31-f4c23411-3111-47eb-884a-5ad47989fe7f.png"
+    },
+    "read_bed": {
+      "frames": [
+        "mycoto_read_bed_1.png",
+        "mycoto_read_bed_2.png",
+        "mycoto_read_bed_3.png"
+      ],
+      "source": "exec-f636b173-cd0e-437c-a4d9-438001976391-51c2ef9d-b363-443f-a94d-f5678323db5f.png"
+    },
+    "sketch": {
+      "frames": [
+        "mycoto_sketch_1.png",
+        "mycoto_sketch_2.png",
+        "mycoto_sketch_3.png"
+      ],
+      "source": "exec-e4bbc1a3-f6af-470d-900b-d1087c8295ec-0a427764-7c6a-4b2c-bd6a-6f5fefaa7aa9.png"
+    },
+    "check_mail": {
+      "frames": [
+        "mycoto_check_mail_1.png",
+        "mycoto_check_mail_2.png",
+        "mycoto_check_mail_3.png"
+      ],
+      "source": "exec-e26ab343-9c7a-4045-91a3-17b02a4b9910-bbca588a-4f37-4153-87f4-e38e47c713b9.png"
+    },
+    "think": {
+      "frames": [
+        "mycoto_think_1.png",
+        "mycoto_think_2.png",
+        "mycoto_think_3.png"
+      ],
+      "source": "exec-e7bf879e-e432-4e8d-8512-0e589d94d6ef-cd74c4e3-7b5d-49f7-9182-2381975731c3.png"
+    }
+  },
+  "objects": [
+    "room_pendant_on.png",
+    "room_bed_unmade.png",
+    "room_plant_thirsty.png",
+    "room_watering_can.png",
+    "room_plant_healthy.png",
+    "room_plant_bloom.png",
+    "room_window_open.png",
+    "room_monitor_off.png",
+    "room_clock_face.png",
+    "room_lamp_on.png",
+    "room_curtains_closed.png",
+    "room_door_open.png"
+  ],
+  "emotes": [
+    "zzz",
+    "note",
+    "heart",
+    "bang",
+    "question",
+    "sweat",
+    "bulb",
+    "think",
+    "steam",
+    "droplet"
+  ]
+}
