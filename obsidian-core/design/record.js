@@ -30,7 +30,7 @@
    <button class="cover-button" data-open="${b.id}" aria-label="Open ${esc(b.title)}"><img src="${b.cover}" alt="${esc(b.title)} cover" width="128" height="185"></button>
    <div class="book-copy"><button class="book-title-button" data-open="${b.id}"><h3>${esc(b.title)}</h3></button>
    <p class="author">${esc(b.creator)}</p><p class="short-description">${esc(descriptions[index])}</p></div>
-   <div class="card-actions"><button class="button open-book" data-open="${b.id}">Open card</button><button class="button pin-button" data-pin="${b.id}" aria-pressed="${isPinned}" aria-label="${isPinned?'Unpin':'Pin'} ${esc(b.title)}">${isPinned?'Pinned':'Pin'}</button></div></article>`;
+   <div class="card-actions"><button class="btn btn-label open-book" data-open="${b.id}">Open card</button><button class="btn ${isPinned?'btn-tape':'btn-label'} pin-button" data-pin="${b.id}" aria-pressed="${isPinned}" aria-label="${isPinned?'Unpin':'Pin'} ${esc(b.title)}">${isPinned?'Pinned':'Pin'}</button></div></article>`;
  }
  function render(){
   $('.category-tabs').innerHTML=categories.map((c,i)=>`<button class="category-tab" id="category-${i}" role="tab" aria-selected="${state.category===c}" aria-controls="category-content" tabindex="${state.category===c?0:-1}" data-category="${c}">${c}</button>`).join('');
@@ -100,7 +100,7 @@
   const b=bookById(id);if(!b)return;
   if(!dialog.open)returnFocus=document.activeElement;
   state.current=b;state.checks=new Set();state.withdrawn=false;
-  $('#rec-code').textContent=b.catalog;
+  $('#rec-code').textContent=b.catalog;$('#rec-title').textContent=b.title;$('#rec-author').textContent=b.creator;
   $('#rec-entry').innerHTML=`<p class="rec-main">${esc(surname(b.creator))}</p><p class="rec-ind">${esc(b.title)} / ${esc(b.creator)}.</p><p class="rec-ind">${b.pages} p.</p><p class="rec-ind rec-gap">${esc(descriptions[books.indexOf(b)])}</p><p class="rec-ind rec-gap">${esc(b.reason)}</p><p class="rec-ind rec-gap">${esc(subjects(b))} I. Title.</p>`;
   $('#detail-cover').src=b.cover;$('#detail-cover').alt=b.title+' cover';
   $('#detail-source').href=b.source;$('#rec-notes').value='';$('#rec-see').hidden=true;

@@ -36,21 +36,23 @@
   <section id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" class="file-panel" hidden><span class="file-tab lilac-tab">Preferences</span><div class="file-sheet"><header class="file-heading"><div><h1>Memory</h1></div></header><div class="memory-grid"><article class="paper blue-paper"><span class="meta">CONFIRMED / ENJOYMENT</span><h2>Literature</h2><p>Philosophical, introspective and experimental fiction.</p><span class="source-line">From your stated preferences</span><button class="button secondary" data-demo="Memory editing comes in the plugin phase.">Edit memory</button></article><article class="paper pink"><span class="meta">CONFIRMED / ENJOYMENT</span><h2>Making things</h2><p>Poetry, characters, drawing and visual storytelling.</p><span class="source-line">From your stated preferences</span><button class="button secondary" data-demo="Memory editing comes in the plugin phase.">Edit memory</button></article><article class="paper"><span class="meta">CONFIRMED / AWARENESS</span><h2>Financial literacy</h2><p>Keep learning about investing, business and independence.</p><span class="source-line">Stays even during a quiet month</span><button class="button secondary" data-demo="Memory editing comes in the plugin phase.">Edit memory</button></article></div></div></section>
   <section id="panel-pinned" role="tabpanel" aria-labelledby="tab-pinned" class="file-panel" hidden><span class="file-tab wine-tab">Saved</span><div class="file-sheet"><header class="file-heading"><div><h1>Pinned</h1></div></header><div id="pinned-grid" class="book-grid"></div></div></section>
  </div>
- <dialog id="book-dialog" class="record" aria-label="Catalog card">
+ <dialog id="book-dialog" class="record" aria-labelledby="rec-title">
   <div class="rec-card">
    <span id="rec-clip" class="rec-clip" aria-hidden="true" hidden></span>
    <header class="rec-top"><span id="rec-code"></span><span>Added 17.12.26</span></header>
+   <div class="rec-head"><h2 id="rec-title"></h2><p id="rec-author"></p></div>
    <div class="rec-body"><div id="rec-entry" class="rec-entry"></div><img id="detail-cover" class="rec-cover" alt=""></div>
    <span id="rec-stamp" class="rec-stamp" hidden></span>
-   <fieldset id="rec-checks" class="rec-checks"><legend class="sr-only">Mark this book</legend>
+   <fieldset id="rec-checks" class="rec-checks"><legend class="rec-label">Mark it</legend>
     <label><input type="checkbox" value="already"><span>Read it already</span></label>
     <label><input type="checkbox" value="shorter"><span>Something shorter</span></label>
     <label><input type="checkbox" value="different"><span>Not for me</span></label>
    </fieldset>
    <div id="rec-see" class="rec-see" aria-live="polite" hidden></div>
-   <label class="rec-notes-label" for="rec-notes">Notes</label>
+   <div class="rec-notes"><label class="rec-label" for="rec-notes">Notes</label>
    <textarea id="rec-notes" rows="3" maxlength="1000"></textarea>
-   <footer class="rec-actions"><button id="detail-pin" class="rec-link" type="button">Pin</button><button id="rec-file-note" class="rec-link" type="button">File note</button><a id="detail-source" class="rec-link" target="_blank" rel="noreferrer">Catalog page</a><button id="close-dialog" class="rec-link rec-close" type="button">Put back</button></footer>
+   <button id="rec-file-note" class="btn btn-label" type="button">File note</button></div>
+   <footer class="rec-actions"><button id="detail-pin" class="btn btn-tape" type="button">Pin</button><a id="detail-source" class="btn btn-label" target="_blank" rel="noreferrer">Catalog page</a><button id="close-dialog" class="btn btn-text rec-close" type="button">Put back</button></footer>
    <span class="rec-hole" aria-hidden="true"></span>
   </div>
  </dialog>
