@@ -37,27 +37,52 @@
   <section id="panel-pinned" role="tabpanel" aria-labelledby="tab-pinned" class="file-panel" hidden><span class="file-tab wine-tab">Saved</span><div class="file-sheet"><header class="file-heading"><div><h1>Pinned</h1></div></header><div id="pinned-grid" class="book-grid"></div></div></section>
  </div>
  <dialog id="book-dialog" class="record" aria-labelledby="rec-title">
-  <div class="rec-card">
-   <span id="rec-clip" class="rec-clip" aria-hidden="true" hidden></span>
-   <header class="rec-top"><span id="rec-code"></span><span>Added 17.12.26</span></header>
-   <div class="rec-head"><h2 id="rec-title"></h2><p id="rec-author"></p></div>
-   <div class="rec-body"><div id="rec-entry" class="rec-entry"></div><img id="detail-cover" class="rec-cover" alt=""></div>
-   <section class="rec-sec" aria-labelledby="rec-sum-h"><h3 id="rec-sum-h" class="rec-runhead">Summary</h3><p id="rec-summary" class="rec-prose"></p>
-    <p class="rec-links"><a id="rec-wiki" class="btn btn-label" target="_blank" rel="noreferrer">Read more on Wikipedia</a><a id="detail-source" class="btn btn-text" target="_blank" rel="noreferrer">Open Library record</a></p></section>
-   <section class="rec-sec" aria-labelledby="rec-why-h"><h3 id="rec-why-h" class="rec-runhead">Why it's on your shelf</h3><p id="rec-why" class="rec-prose"></p><p id="rec-from" class="rec-from"></p></section>
-   <span id="rec-stamp" class="rec-stamp" hidden></span>
-   <fieldset id="rec-checks" class="rec-checks"><legend class="rec-label">Mark it</legend>
-    <label><input type="checkbox" value="already"><span>Read it already</span></label>
-    <label><input type="checkbox" value="shorter"><span>Something shorter</span></label>
-    <label><input type="checkbox" value="different"><span>Not for me</span></label>
-   </fieldset>
-   <div id="rec-see" class="rec-see" aria-live="polite" hidden></div>
-   <div class="rec-notes"><label class="rec-label" for="rec-notes">Notes</label>
-   <textarea id="rec-notes" rows="3" maxlength="1000"></textarea>
-   <button id="rec-file-note" class="btn btn-label" type="button">File note</button></div>
-   <footer class="rec-actions"><button id="detail-pin" class="btn btn-tape" type="button">Pin</button><button id="close-dialog" class="btn btn-text rec-close" type="button">Put back</button></footer>
+  <article class="rec-card">
+   <header class="rec-top"><span id="rec-code"></span><span>Added 17 Dec 2026</span><button id="close-dialog" class="btn btn-text" type="button">Put back</button></header>
+   <div class="rec-main-grid">
+    <figure class="rec-plate">
+     <span id="rec-clip" class="rec-clip" aria-hidden="true" hidden></span>
+     <img id="detail-cover" alt="">
+     <span id="rec-stamp" class="rec-stamp" hidden></span>
+     <figcaption id="rec-facts" class="rec-facts"></figcaption>
+    </figure>
+    <div class="rec-content">
+     <h2 id="rec-title"></h2>
+     <p id="rec-author" class="rec-author"></p>
+     <p id="rec-summary" class="rec-summary"></p>
+     <p class="rec-links"><a id="rec-wiki" class="btn btn-text" target="_blank" rel="noreferrer">Read more on Wikipedia</a><a id="detail-source" class="btn btn-text" target="_blank" rel="noreferrer">Open Library record</a></p>
+     <section class="rec-why" aria-labelledby="rec-why-h">
+      <h3 id="rec-why-h">Why it's on your shelf</h3>
+      <p id="rec-why"></p>
+      <p id="rec-from" class="rec-from"></p>
+     </section>
+     <div class="rec-act-row">
+      <button id="detail-pin" class="btn btn-tape" type="button">Pin</button>
+      <fieldset id="rec-checks" class="rec-checks"><legend class="sr-only">Mark this book</legend>
+       <label><input type="checkbox" value="already"><span>Read it already</span></label>
+       <label><input type="checkbox" value="shorter"><span>Something shorter</span></label>
+       <label><input type="checkbox" value="different"><span>Not for me</span></label>
+      </fieldset>
+     </div>
+     <div id="rec-see" class="rec-see" aria-live="polite" hidden></div>
+    </div>
+   </div>
+   <section class="rec-talk" aria-labelledby="rec-talk-h">
+    <header><h3 id="rec-talk-h">Talk about this book</h3><p class="rec-talk-sub">Ask anything. What you say here shapes what comes next on your shelf.</p></header>
+    <div id="chat-log" class="rec-log" role="log" aria-live="polite"></div>
+    <div id="rec-starters" class="rec-starters">
+     <button class="btn btn-label" type="button" data-ask="start">Where should I start?</button>
+     <button class="btn btn-label" type="button" data-ask="feel">What is it like to read?</button>
+     <button class="btn btn-label" type="button" data-ask="compare">How does it compare to what I've read?</button>
+    </div>
+    <form id="chat-form" class="rec-form">
+     <label class="sr-only" for="chat-input">Your message</label>
+     <textarea id="chat-input" rows="2" maxlength="1000" placeholder="Write a question or a reaction"></textarea>
+     <button type="submit" class="btn btn-tape">Send</button>
+    </form>
+   </section>
    <span class="rec-hole" aria-hidden="true"></span>
-  </div>
+  </article>
  </dialog>
  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>

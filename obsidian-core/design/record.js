@@ -107,17 +107,16 @@
   const was=pinned.has(id);if(was)pinned.delete(id);else pinned.add(id);
   render();toast(was?'Unpinned.':'Pinned.');
  }
- const subjects=b=>b.label.split('·').map(x=>x.trim()).filter(Boolean).map((x,i)=>`${i+1}. ${x[0].toUpperCase()+x.slice(1)}.`).join(' ');
  const surname=n=>{const p=n.split(' ');return p.length<2?n:`${p[p.length-1]}, ${p.slice(0,-1).join(' ')}.`};
- const reasonLine=r=>'Recommended for ' + r.replace(/^Your\s+/,'your ').replace(/\.$/,'') + '.';
  function syncCard(){
   const b=state.current;if(!b)return;
   const isPinned=pinned.has(b.id),isRead=read.has(b.id);
   $('#rec-clip').hidden=!isPinned;
-  $('#detail-pin').textContent=isPinned?'Unpin':'Pin';
+  $('#detail-pin').textContent=isPinned?'Pinned':'Pin';
+  $('#detail-pin').setAttribute('aria-pressed',String(isPinned));
   $('#detail-pin').disabled=isRead;
   $('#rec-stamp').hidden=!(isRead||state.withdrawn);
-  $('#rec-stamp').textContent=isRead?'READ 17 DEC 2026':'WITHDRAWN';
+  $('#rec-stamp').textContent=isRead?'READ 17.12.26':'WITHDRAWN';
   document.querySelectorAll('#rec-checks input').forEach(i=>{i.checked=state.checks.has(i.value);});
  }
  function seeAlso(kind){
@@ -138,20 +137,44 @@
   syncCard();
   if(on)seeAlso(kind);else if(!state.checks.size)$('#rec-see').hidden=true;
  }
+ function say(role,text){
+  const row=document.createElement('div');row.className='rec-msg '+role;
+  const who=document.createElement('span');who.className='rec-who';who.textContent=role==='user'?'You':'Second Brain';
+  const p=document.createElement('p');p.textContent=text;row.append(who,p);$('#chat-log').append(row);
+  row.scrollIntoView({block:'nearest'});
+ }
+ function answer(kind,text){
+  const b=state.current,d=DETAILS[b.id]||{};
+  say('user',text);
+  const others=books.filter(x=>x.id!==b.id&&x.group===b.group).slice(0,2).map(x=>x.title);
+  const replies={
+   start:`Start at the beginning, but there is no wrong order. ${b.pages} pages is roughly ${Math.round(b.pages/40)} evenings at forty pages a night. If you want to try it before committing, read the first ten pages and stop.`,
+   feel:(d.summary||b.description).split('. ').slice(-1)[0].replace(/\.$/,'')+'. It reads more like '+(b.group==='interests'?'the books already on your list':'a step outside your usual shelf')+'.',
+   compare:`On your shelf it sits closest to ${others.join(' and ')}. If you have read either, tell me what you thought and I will adjust the rest of the shelf.`
+  };
+  let reply=replies[kind];
+  if(!reply){
+   const named=books.find(x=>x.id!==b.id&&text.toLowerCase().includes(x.title.toLowerCase()));
+   const firstWhy=(d.why||b.reason).split('. ')[0].replace(/\.$/,'');
+   reply=named?`I'll remember that you loved ${named.title}. ${b.title} is on your shelf for a related reason: ${firstWhy.charAt(0).toLowerCase()+firstWhy.slice(1)}.`:`Noted. I'll keep that in mind the next time your shelf is refreshed.`;
+  }
+  setTimeout(()=>say('ai',reply),250);
+ }
  function openBook(id){
   const b=bookById(id);if(!b)return;
   if(!dialog.open)returnFocus=document.activeElement;
   state.current=b;state.checks=new Set();state.withdrawn=false;
-  $('#rec-code').textContent=b.catalog;$('#rec-title').textContent=b.title;$('#rec-author').textContent=b.creator;
   const d=DETAILS[b.id]||{};
-  $('#rec-entry').innerHTML=`<p class="rec-main">${esc(surname(b.creator))}</p><p class="rec-ind">${esc(b.title)} / ${esc(b.creator)}.</p><p class="rec-ind">${d.year?d.year+'. ':''}${b.pages} p.</p><p class="rec-ind rec-gap">${esc(subjects(b))} I. Title.</p>`;
+  $('#rec-code').textContent=b.catalog;
+  $('#rec-title').textContent=b.title;$('#rec-author').textContent=b.creator;
+  $('#detail-cover').src=b.cover;$('#detail-cover').alt=b.title+' cover';
+  $('#rec-facts').innerHTML=`${d.year?d.year+'<br>':''}${b.pages} pages<br>${esc(b.label.replace(/\s*·\s*/g,', '))}`;
   $('#rec-summary').textContent=d.summary||b.description;
   $('#rec-why').textContent=d.why||b.reason;
   $('#rec-from').textContent=d.from?'Based on: '+d.from:'';
-  $('#rec-wiki').href=d.wiki?'https://en.wikipedia.org/wiki/'+d.wiki:b.source;
-  $('#rec-wiki').hidden=!d.wiki;
-  $('#detail-cover').src=b.cover;$('#detail-cover').alt=b.title+' cover';
-  $('#detail-source').href=b.source;$('#rec-notes').value='';$('#rec-see').hidden=true;
+  $('#rec-wiki').href=d.wiki?'https://en.wikipedia.org/wiki/'+d.wiki:b.source;$('#rec-wiki').hidden=!d.wiki;
+  $('#detail-source').href=b.source;$('#rec-see').hidden=true;
+  $('#chat-log').replaceChildren();$('#chat-input').value='';
   if(read.has(b.id))state.checks.add('already');
   syncCard();
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;$('#close-dialog').focus({preventScroll:true});
@@ -186,7 +209,9 @@
  dialog.addEventListener('close',()=>{state.current=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else $(`#tab-${state.view}`).focus({preventScroll:true});});
  dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
  $('#rec-checks').addEventListener('change',e=>{const i=e.target.closest('input');if(i)check(i.value,i.checked);});
- $('#rec-file-note').addEventListener('click',()=>{const t=$('#rec-notes').value.trim();toast(t?'Note filed.':'Write on the lines first.');});
+ $('#rec-starters').addEventListener('click',e=>{const t=e.target.closest('[data-ask]');if(t)answer(t.dataset.ask,t.textContent);});
+ $('#chat-form').addEventListener('submit',e=>{e.preventDefault();const i=$('#chat-input'),t=i.value.trim();if(!t)return;i.value='';answer('other',t);i.focus({preventScroll:true});});
+ $('#chat-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#chat-form').requestSubmit();}});
  $('#activity-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);activityCards(Number(f.get('minutes')),f.get('mode'));});
  document.addEventListener('keydown',e=>{
   const tab=e.target.closest('.folder');
