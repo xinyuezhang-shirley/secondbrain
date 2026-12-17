@@ -19,6 +19,48 @@
    'Essays on images, art and how context changes what we see.',
    'Why everyday objects work—or don’t—and what that teaches us about design.'
   ];
+ const DETAILS={
+  '9780156453806':{year:1972,wiki:'Invisible_Cities',
+   summary:'Marco Polo describes fifty-five cities to the emperor Kublai Khan, each in a short prose piece of a page or two, grouped under themes such as memory, desire, signs and the dead. Between the cities, the two men talk about whether any of these places exist, and whether every city Polo describes is really Venice. There is no plot to follow, so the book can be read a few cities at a time.',
+   why:'You listed Calvino among the writers you love and experimental fiction as a form you enjoy. Its short pieces about memory and place are close to the kind of writing you are doing in Becoming, and each city could also work as a starting point for a drawing or a poem.',
+   from:'Your interests list / Becoming'},
+  '9780802130303':{year:1944,wiki:'Ficciones',
+   summary:'Seventeen short stories, including "The Garden of Forking Paths", "The Library of Babel", "Tlön, Uqbar, Orbis Tertius" and "Funes the Memorious". Borges often writes a story as a review of an imaginary book, an encyclopedia entry or a detective puzzle, and the stories return to infinite libraries, mirrors, time that branches and a man who cannot forget anything.',
+   why:'You named Borges directly, along with memory and identity as subjects you care about. "Funes the Memorious" is about exactly that, and each story is short enough to read in one sitting.',
+   from:'Your interests list'},
+  '9780811204811':{year:1948,wiki:'No_Longer_Human',
+   summary:'Told through the notebooks of Ōba Yōzō, a man who from childhood feels unable to understand other people and hides behind clowning. The novel follows him through school, art, relationships and addiction. It is one of the best-selling novels in Japan, and it deals directly with depression, addiction and suicide.',
+   why:'You asked for introspective Japanese fiction. It is short, and its confessional first person shows how a narrator can hide himself from the people around him, which may be useful for the characters you are writing.',
+   from:'Your interests list / Original characters'},
+  '9780141183046':{year:1982,wiki:'The_Book_of_Disquiet',
+   summary:'Published long after Pessoa died, the book was assembled from hundreds of fragments he left in a trunk and attributed to Bernardo Soares, an assistant bookkeeper in Lisbon. The fragments mix daydreams, notes on the city, and thoughts about boredom, writing and the self. Editions arrange them in different orders, and none of them needs to be read in sequence.',
+   why:'It is a book made out of ordinary days written down closely, which is near to what Becoming is trying to do. With no plot, you can read a single fragment and stop.',
+   from:'Becoming / Self-reflection'},
+  '9781585421466':{year:1992,wiki:"The_Artist%27s_Way",
+   summary:'A twelve-week course for getting back to creative work. Its two main tools are morning pages, three pages of longhand writing first thing each day, and a weekly "artist date", a short outing taken alone. Each week has a chapter on a theme and a set of exercises.',
+   why:'You want to return to drawing and writing. The course gives you a structure without setting any deadlines, and the morning pages could also become raw material for Becoming.',
+   from:'Creative goals / Drawing'},
+  '9780393358384':{year:1973,wiki:'A_Random_Walk_Down_Wall_Street',
+   summary:'Malkiel argues that stock prices are very hard to predict, and that most people do better with low-cost index funds than with picking stocks or paying active managers. Along the way he explains how markets work, famous bubbles, the main ways people analyze stocks, and a guide to investing at different stages of life. It has been updated through many editions.',
+   why:'Your financial literacy plan turns to markets and investment instruments in February and to a diversified strategy in March. This book covers both and argues a clear position that you can test against other sources.',
+   from:'2027 Financial literacy, February and March'},
+  '9780140135152':{year:1972,wiki:'Ways_of_Seeing',
+   summary:'Seven short essays based on a BBC television series. Four use words and pictures, and three use only pictures. Berger argues that what we know, how images are reproduced and who is doing the looking all shape what we see, with well-known chapters on the female nude and on oil painting and ownership.',
+   why:'It sits beside your plan to learn drawing rather than inside it. Instead of how to draw, it is about how looking works, and the picture-only essays take a few minutes each.',
+   from:'Drawing / Visual storytelling'},
+  '9781982159375':{year:2000,wiki:'On_Writing:_A_Memoir_of_the_Craft',
+   summary:'Part memoir and part manual. King tells how he became a writer, then sets out his habits: read a lot and write a lot, cut adverbs, write the first draft with the door closed and revise with the door open. It ends with his account of being hit by a van in 1999 and returning to work.',
+   why:'You are working on a novel and on fanfiction. King writes in genres you do not usually read, and that is the point of including it: plain, practical habits for finishing a draft, from someone outside your usual shelf.',
+   from:'Novel / Fanfiction'},
+  '9780767908184':{year:2003,wiki:'A_Short_History_of_Nearly_Everything',
+   summary:'Bryson explains how scientists worked out the age of the universe, the structure of the atom, plate tectonics, evolution and much more, told through the people who made the discoveries and their rivalries and mistakes. It is written for readers with no science background.',
+   why:'You want broad general knowledge across science and history. Each chapter stands on its own, which suits short sessions on a commute or before bed.',
+   from:'General knowledge'},
+  '9780465050659':{year:1988,wiki:'The_Design_of_Everyday_Things',
+   summary:'Norman explains why doors, stoves and software so often confuse people. He introduces ideas such as affordances, signifiers, mapping and feedback, and argues that most "user error" is really a design problem. The revised 2013 edition adds more on digital products.',
+   why:'You build apps, and right now you are designing your own system. The book gives you words for what makes an interface clear, which may help when something in a design feels off but you cannot say why.',
+   from:'Software projects / Second Brain'}
+ };
  const bookById=id=>books.find(b=>b.id===id);
  function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,4200);}
  function card(b){
@@ -101,7 +143,13 @@
   if(!dialog.open)returnFocus=document.activeElement;
   state.current=b;state.checks=new Set();state.withdrawn=false;
   $('#rec-code').textContent=b.catalog;$('#rec-title').textContent=b.title;$('#rec-author').textContent=b.creator;
-  $('#rec-entry').innerHTML=`<p class="rec-main">${esc(surname(b.creator))}</p><p class="rec-ind">${esc(b.title)} / ${esc(b.creator)}.</p><p class="rec-ind">${b.pages} p.</p><p class="rec-ind rec-gap">${esc(descriptions[books.indexOf(b)])}</p><p class="rec-ind rec-gap">${esc(b.reason)}</p><p class="rec-ind rec-gap">${esc(subjects(b))} I. Title.</p>`;
+  const d=DETAILS[b.id]||{};
+  $('#rec-entry').innerHTML=`<p class="rec-main">${esc(surname(b.creator))}</p><p class="rec-ind">${esc(b.title)} / ${esc(b.creator)}.</p><p class="rec-ind">${d.year?d.year+'. ':''}${b.pages} p.</p><p class="rec-ind rec-gap">${esc(subjects(b))} I. Title.</p>`;
+  $('#rec-summary').textContent=d.summary||b.description;
+  $('#rec-why').textContent=d.why||b.reason;
+  $('#rec-from').textContent=d.from?'Based on: '+d.from:'';
+  $('#rec-wiki').href=d.wiki?'https://en.wikipedia.org/wiki/'+d.wiki:b.source;
+  $('#rec-wiki').hidden=!d.wiki;
   $('#detail-cover').src=b.cover;$('#detail-cover').alt=b.title+' cover';
   $('#detail-source').href=b.source;$('#rec-notes').value='';$('#rec-see').hidden=true;
   if(read.has(b.id))state.checks.add('already');
