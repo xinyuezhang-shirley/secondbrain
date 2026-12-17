@@ -7,6 +7,7 @@ This folder holds every piece of the personal system in one place. Obsidian is t
 | Folder | What it is |
 | --- | --- |
 | `obsidian-vault` | Shortcut to the real vault in iCloud (`Obsidian ICloud`). The vault stays in iCloud so it keeps syncing. Shared memory, goals, and the Discovery data will live in its `Personal System/` folder. |
+| `obsidian-core` | The Second Brain Obsidian plugin (memory, Discovery, Goals, What Next). Not built yet; `PROMPT.md` is the full build prompt for a coding agent. |
 | `obsidian-deskpet` | The Live2D Mycoto companion plugin for Obsidian (Home, Tasks, Dreams, Creative, Ask) plus its launcher app and `install.cjs`. The copy that actually runs is installed in the vault at `.obsidian/plugins/mycoto-companion`, which may be newer than this source. |
 | `restie-deskpet` | The native Swift pixel-room Mycoto (room, needs, pomodoro, Rusty/Restie loop, promises). Git repo. Build with `./build-app.sh`; the current build is `outputs/Mycoto.app`. Details in `MYCOTO.md`. |
 | `muse` | Instructions for Muse (the Meta AI app): the morning briefing and how it should send things to Obsidian and the pets. |
