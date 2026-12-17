@@ -1,0 +1,104 @@
+import type { BrainEvent, State, Memory, Goal, Activity, Recommendation, Settings } from './types';
+import { validate } from './schema';
+const terminal=new Set(['not_interested','finished','hidden']);
+export const statementKey=(s:string)=>s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferred:string[];rejected:Record<string,string>} {
+ const state=structuredClone(seed),deferred:string[]=[],rejected:Record<string,string>={};
+ const ordered=[...events].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id));
+ const unique=new Map<string,BrainEvent>();
+ for(const e of ordered){validate('event',e);if(!unique.has(e.id))unique.set(e.id,e);}
+ // Materialize suggestions before outcomes so an out-of-order producer timestamp cannot lose a completion.
+ for(const e of unique.values())if(e.type==='activity.suggested'){
+  const a=e.data.activity as Activity;
+  if(e.ref!==a.id){rejected[e.id]='activity ref mismatch';continue;}
+  if(!state.activities.some(x=>x.id===a.id))state.activities.push({...a,status:'suggested'});
+ }
+ const memory=(e:BrainEvent,statement:string,source:Memory['source'],domain:string,profile:Memory['profile']='enjoyment',confidence=1,sensitive=false)=>{
+  const id='mem-'+e.id;
+  if(state.deleted_ids.includes(id)||state.suppressed_statements.includes(statementKey(statement)))return;
+  if(state.memory.some(m=>m.id===id))return;
+  state.memory.push({id,created:e.at,updated:e.at,kind:source==='inferred'?'pattern':source==='feedback'?'preference':'interest',domain,statement,source,profile,confidence,status:'active',evidence:[e.id],last_confirmed:source==='explicit'?e.at.slice(0,10):null,sensitive,supersedes:null});
+ };
+ const complete=(e:BrainEvent,title:string,goal_id:string|null,sensitive:boolean,evidence:string[])=>{
+  const id='acc-'+e.id;
+  if(!state.accomplishments.some(a=>a.id===id))state.accomplishments.push({id,created:e.at,updated:e.at,title,goal_id,sensitive,evidence:[...evidence,e.id]});
+ };
+ for(const e of unique.values()){
+  const d=e.data,rec=state.recommendations.find(r=>r.id===e.ref),act=state.activities.find(a=>a.id===e.ref),goal=state.goals.find(g=>g.id===e.ref);
+  switch(e.type){
+   case 'activity.suggested':break;
+   case 'preference.stated':{
+    const prior=state.memory.find(m=>m.id===d.supersedes);
+    if(prior){prior.status='retired';prior.updated=e.at;}
+    memory(e,d.statement as string,'explicit',d.domain as string,d.profile as Memory['profile'],1,d.sensitive as boolean);
+    const added=state.memory.find(m=>m.id==='mem-'+e.id);if(added)added.supersedes=d.supersedes as string|null;
+    break;
+   }
+   case 'observation':if(!state.settings.paused)memory(e,d.statement as string,'inferred',d.domain as string,'enjoyment',d.confidence as number,d.sensitive as boolean);break;
+   case 'memory.updated':{
+    const incoming=structuredClone(d.record as Memory),old=state.memory.find(m=>m.id===incoming.id);
+    if(e.ref!==incoming.id){rejected[e.id]='memory ref mismatch';break;}
+    if(state.deleted_ids.includes(incoming.id))break;
+    if(incoming.source==='explicit'&&old?.source!=='explicit'&&!d.confirmed){rejected[e.id]='confirmation required';break;}
+    incoming.updated=e.at;if(old)incoming.created=old.created;
+    state.memory=state.memory.filter(m=>m.id!==incoming.id);state.memory.push(incoming);break;
+   }
+   case 'memory.deleted':{
+    if(!e.ref){rejected[e.id]='memory ref required';break;}
+    const old=state.memory.find(m=>m.id===e.ref);
+    if(old)state.suppressed_statements.push(statementKey(old.statement));
+    if(!state.deleted_ids.includes(e.ref))state.deleted_ids.push(e.ref);
+    state.memory=state.memory.filter(m=>m.id!==e.ref);break;
+   }
+   case 'goal.updated':{
+    const g=structuredClone(d.record as Goal);if(e.ref!==g.id){rejected[e.id]='goal ref mismatch';break;}
+    g.updated=e.at;if(goal)g.created=goal.created;state.goals=state.goals.filter(x=>x.id!==g.id);state.goals.push(g);break;
+   }
+   case 'goal.deleted':state.goals=state.goals.filter(g=>g.id!==e.ref);break;
+   case 'goal.progress':if(!goal){deferred.push(e.id);break;}goal.progress=d.progress as string;goal.updated=e.at;if(d.completed){goal.status='completed';complete(e,goal.title,goal.id,goal.sensitive,goal.source_notes);}break;
+   case 'hobby.status_changed':{
+    const h=state.hobbies.find(h=>h.id===e.ref);if(!h){deferred.push(e.id);break;}h.status=d.status as typeof h.status;h.updated=e.at;break;
+   }
+   case 'shelf.refreshed':{
+    if(state.settings.paused)break;
+    const category=d.category as string,replace=new Set(d.replace_ids as string[]),old=state.shelves[category]??[];
+    const kept=old.filter(id=>{const r=state.recommendations.find(x=>x.id===id);return r?.pinned||!replace.has(id);});
+    for(const candidate of d.items as Recommendation[]){
+     if(candidate.category!==category)continue;
+     const known=state.recommendations.find(r=>r.id===candidate.id||identity(r)===identity(candidate));
+     if(known){if(!terminal.has(known.status)&&!kept.includes(known.id))kept.push(known.id);continue;}
+     state.recommendations.push(structuredClone(candidate));kept.push(candidate.id);
+    }
+    state.shelves[category]=kept;break;
+   }
+   case 'recommendation.pinned':if(!rec){deferred.push(e.id);break;}if(!terminal.has(rec.status)){rec.pinned=d.pinned as boolean;rec.updated=e.at;}break;
+   case 'recommendation.feedback':{
+    if(!rec){deferred.push(e.id);break;}
+    const kind=d.kind as string;rec.feedback=kind;rec.updated=e.at;
+    if(!terminal.has(rec.status))rec.status=({already_done:'finished',hide:'hidden',not_interested:'not_interested',interested:'interested',in_progress:'in_progress'} as Record<string,Recommendation['status']>)[kind]??rec.status;
+    if(terminal.has(rec.status)){rec.pinned=false;state.shelves[rec.category]=state.shelves[rec.category].filter(id=>id!==rec.id);}
+    memory(e,`${kind.replaceAll('_',' ')}: ${rec.title}`,'feedback',rec.category);
+    const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m)m.evidence.push(...rec.evidence);
+    break;
+   }
+   case 'activity.accepted':case 'activity.dismissed':case 'activity.completed':{
+    if(!act){deferred.push(e.id);break;}
+    act.status=e.type.split('.')[1] as Activity['status'];act.feedback=(d.feedback as string)??'';act.updated=e.at;
+    if(act.status==='completed')complete(e,act.title,act.related_goals[0]??null,act.sensitive,act.evidence);break;
+   }
+   case 'settings.updated':state.settings=structuredClone(d.settings as Settings);break;
+  }
+ }
+ // Deletion is stronger than replay/import and removes derived outputs that mention the source.
+ const removed=new Set(state.deleted_ids);
+ state.memory=state.memory.filter(m=>!removed.has(m.id)&&!state.suppressed_statements.includes(statementKey(m.statement)));
+ for(const r of state.recommendations)if(r.related_interests.some(id=>removed.has(id))){
+  r.title='Removed after memory deletion';r.creator='';r.description='';r.reason='Source memory deleted';r.related_interests=[];r.related_goals=[];r.evidence=[];r.cover=null;r.url=null;r.pinned=false;r.status='hidden';r.feedback='';
+ }
+
+ const surviving=new Set(state.recommendations.filter(r=>!terminal.has(r.status)).map(r=>r.id));
+ for(const c of Object.keys(state.shelves))state.shelves[c]=state.shelves[c].filter(id=>surviving.has(id));
+ for(const a of state.activities)if(a.evidence.some(id=>removed.has(id))){a.title='Removed after memory deletion';a.target=null;a.evidence=[];a.related_goals=[];a.status='dismissed';a.feedback='';}
+ return {state,deferred,rejected};
+}
+export function identity(r:Recommendation):string {return r.verification.external_id?`${r.verification.provider}:${r.verification.external_id}`:`${r.category}:${r.url??statementKey(r.title)}`;}

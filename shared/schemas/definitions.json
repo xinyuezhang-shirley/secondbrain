@@ -1,0 +1,2124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://secondbrain.local/schemas/definitions.json",
+  "$defs": {
+    "memory": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^mem-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "enum": [
+            "preference",
+            "interest",
+            "dislike",
+            "goal_link",
+            "constraint",
+            "pattern",
+            "accomplishment"
+          ]
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "explicit",
+            "inferred",
+            "feedback",
+            "import"
+          ]
+        },
+        "profile": {
+          "enum": [
+            "enjoyment",
+            "awareness"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "temporary",
+            "paused",
+            "retired"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "last_confirmed": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "supersedes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "kind",
+        "domain",
+        "statement",
+        "source",
+        "profile",
+        "confidence",
+        "status",
+        "evidence",
+        "last_confirmed",
+        "sensitive",
+        "supersedes"
+      ],
+      "additionalProperties": false
+    },
+    "month": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliverable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "what_i_learned": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "month",
+        "objective",
+        "resources",
+        "exercises",
+        "deliverable",
+        "what_i_learned"
+      ],
+      "additionalProperties": false
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^goal-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "outcome",
+            "learning",
+            "practice",
+            "creative_project",
+            "life_admin",
+            "exploration",
+            "experience"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused",
+            "completed",
+            "retired"
+          ]
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "months": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/month"
+          }
+        },
+        "progress": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "title",
+        "type",
+        "status",
+        "sensitive",
+        "note",
+        "source_notes",
+        "year",
+        "months",
+        "progress"
+      ],
+      "additionalProperties": false
+    },
+    "hobby": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^hobby-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "curious",
+            "dormant",
+            "paused_on_purpose",
+            "seasonal",
+            "retired"
+          ]
+        },
+        "sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "title",
+        "status",
+        "sensitive"
+      ],
+      "additionalProperties": false
+    },
+    "accomplishment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^acc-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "title",
+        "goal_id",
+        "evidence",
+        "sensitive"
+      ],
+      "additionalProperties": false
+    },
+    "recommendation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^rec-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "category": {
+          "enum": [
+            "books",
+            "audiobooks",
+            "podcasts",
+            "films",
+            "documentaries",
+            "essays",
+            "courses",
+            "skills",
+            "experiences",
+            "creative_prompts"
+          ]
+        },
+        "group": {
+          "enum": [
+            "interests",
+            "exploring"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "creator": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "related_goals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_interests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cover": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "verified",
+                "authored"
+              ]
+            },
+            "provider": {
+              "type": "string"
+            },
+            "external_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "media_type": {
+              "enum": [
+                "book",
+                "movie",
+                "show",
+                null
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "provider",
+            "external_id",
+            "verified_at",
+            "media_type"
+          ],
+          "additionalProperties": false
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "shown",
+            "interested",
+            "not_interested",
+            "finished",
+            "in_progress",
+            "hidden"
+          ]
+        },
+        "feedback": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "category",
+        "group",
+        "title",
+        "creator",
+        "description",
+        "minutes",
+        "reason",
+        "related_goals",
+        "related_interests",
+        "evidence",
+        "url",
+        "cover",
+        "verification",
+        "pinned",
+        "status",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "activity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^act-[a-zA-Z0-9_-]+$"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "enum": [
+            "surprise",
+            "learn",
+            "make",
+            "relax",
+            "revisit",
+            "goal",
+            "move",
+            "new"
+          ]
+        },
+        "energy": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            null
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "related_goals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "accepted",
+            "dismissed",
+            "completed"
+          ]
+        },
+        "feedback": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "created",
+        "updated",
+        "title",
+        "minutes",
+        "mode",
+        "energy",
+        "target",
+        "related_goals",
+        "evidence",
+        "sensitive",
+        "status",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "excluded_folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "external_note_opt_ins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "local_statistics": {
+          "type": "boolean"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "work_hours": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6
+                  }
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "weekdays"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "shelf_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "interest_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "weights": {
+          "type": "object",
+          "properties": {
+            "interests": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "goals": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "emerging": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "novelty": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "dormant": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "interests",
+            "goals",
+            "emerging",
+            "novelty",
+            "dormant"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "excluded_folders",
+        "excluded_notes",
+        "external_note_opt_ins",
+        "local_statistics",
+        "paused",
+        "work_hours",
+        "shelf_size",
+        "interest_count",
+        "weights"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "recommendation.feedback"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "interested",
+                    "not_interested",
+                    "already_done",
+                    "in_progress",
+                    "more_like_this",
+                    "less_like_this",
+                    "hide"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "recommendation.pinned"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "pinned": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "pinned"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "activity.suggested"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "activity": {
+                  "$ref": "#/$defs/activity"
+                }
+              },
+              "required": [
+                "activity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "activity.accepted"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "activity.dismissed"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "feedback": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "feedback"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "activity.completed"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "feedback": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "feedback"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "hobby.status_changed"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "active",
+                    "curious",
+                    "dormant",
+                    "paused_on_purpose",
+                    "seasonal",
+                    "retired"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "goal.progress"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "progress": {
+                  "type": "string"
+                },
+                "completed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "progress",
+                "completed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "preference.stated"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "statement": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "domain": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "profile": {
+                  "enum": [
+                    "enjoyment",
+                    "awareness"
+                  ]
+                },
+                "supersedes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sensitive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "statement",
+                "domain",
+                "profile",
+                "supersedes",
+                "sensitive"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "observation"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "statement": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "domain": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.49
+                },
+                "sensitive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "statement",
+                "domain",
+                "confidence",
+                "sensitive"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "memory.updated"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "$ref": "#/$defs/memory"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "record",
+                "confirmed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "memory.deleted"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "goal.updated"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "$ref": "#/$defs/goal"
+                }
+              },
+              "required": [
+                "record"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "goal.deleted"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "shelf.refreshed"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "enum": [
+                    "books",
+                    "audiobooks",
+                    "podcasts",
+                    "films",
+                    "documentaries",
+                    "essays",
+                    "courses",
+                    "skills",
+                    "experiences",
+                    "creative_prompts"
+                  ]
+                },
+                "replace_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/recommendation"
+                  }
+                }
+              },
+              "required": [
+                "category",
+                "replace_ids",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "settings.updated"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "settings": {
+                  "$ref": "#/$defs/settings"
+                }
+              },
+              "required": [
+                "settings"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "memory-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memory"
+          }
+        },
+        "deleted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed_statements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "records",
+        "deleted_ids",
+        "suppressed_statements"
+      ],
+      "additionalProperties": false
+    },
+    "goals-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal"
+          }
+        },
+        "hobbies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hobby"
+          }
+        },
+        "accomplishments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accomplishment"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "goals",
+        "hobbies",
+        "accomplishments"
+      ],
+      "additionalProperties": false
+    },
+    "shelves-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "categories": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "categories"
+      ],
+      "additionalProperties": false
+    },
+    "discovery-history-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recommendation"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "activities-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "settings-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        }
+      },
+      "required": [
+        "schema_version",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "processed-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "events": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "deferred": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rejected": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "events",
+        "deferred",
+        "rejected",
+        "generation"
+      ],
+      "additionalProperties": false
+    },
+    "writer-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "epoch",
+        "created",
+        "updated"
+      ],
+      "additionalProperties": false
+    },
+    "version-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "created",
+        "updated"
+      ],
+      "additionalProperties": false
+    },
+    "context-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal"
+          }
+        },
+        "current_objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "goal_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "month": {
+                "$ref": "#/$defs/month"
+              }
+            },
+            "required": [
+              "goal_id",
+              "month"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "hobbies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hobby"
+          }
+        },
+        "interests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memory"
+          }
+        },
+        "pinned": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recommendation"
+          }
+        },
+        "what_next": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          }
+        },
+        "accomplishments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accomplishment"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "generation",
+        "paused",
+        "goals",
+        "current_objectives",
+        "hobbies",
+        "interests",
+        "pinned",
+        "what_next",
+        "accomplishments"
+      ],
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memory"
+          }
+        },
+        "deleted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed_statements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal"
+          }
+        },
+        "hobbies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hobby"
+          }
+        },
+        "accomplishments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accomplishment"
+          }
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recommendation"
+          }
+        },
+        "shelves": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        }
+      },
+      "required": [
+        "memory",
+        "deleted_ids",
+        "suppressed_statements",
+        "goals",
+        "hobbies",
+        "accomplishments",
+        "recommendations",
+        "shelves",
+        "activities",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "seed-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        }
+      },
+      "required": [
+        "schema_version",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "transaction-file": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "files": {
+          "type": "object",
+          "properties": {
+            "Memory/memory.json": {
+              "$ref": "#/$defs/memory-file"
+            },
+            "Goals/goals.json": {
+              "$ref": "#/$defs/goals-file"
+            },
+            "Discovery/shelves.json": {
+              "$ref": "#/$defs/shelves-file"
+            },
+            "Discovery/history.json": {
+              "$ref": "#/$defs/discovery-history-file"
+            },
+            "Activities/history.json": {
+              "$ref": "#/$defs/activities-file"
+            },
+            "System/settings.json": {
+              "$ref": "#/$defs/settings-file"
+            },
+            "Events/processed.json": {
+              "$ref": "#/$defs/processed-file"
+            },
+            "Context/context.json": {
+              "$ref": "#/$defs/context-file"
+            }
+          },
+          "required": [
+            "Memory/memory.json",
+            "Goals/goals.json",
+            "Discovery/shelves.json",
+            "Discovery/history.json",
+            "Activities/history.json",
+            "System/settings.json",
+            "Events/processed.json",
+            "Context/context.json"
+          ],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(Memory/About Me|Goals/[^/]+)\\.md$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "epoch",
+        "files",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,111 @@
+---
+schema_version: 1
+---
+# Second Brain integration contract
+
+Contract version 1. Data layer checkpoint, December 2026. The plugin UI and runtime scheduler are not installed yet. This contract supersedes the original prompt where the user approved inspection decisions.
+
+## Ownership
+
+Second Brain is the canonical writer for all files under Personal System except producer event files. This Mac is the designated writer. `System/writer.json` records a UUID device_id, ownership epoch and timestamps. The matching local identity is stored outside iCloud in `~/Library/Application Support/Second Brain/device-id.json`; never copy it to another Mac or commit it. Other desktops may read context and publish their own events, but must not consolidate, seed, migrate or edit canonical files.
+
+First initialization claims only an unowned folder. Subsequent initialization never replaces an owner. Transfer is explicit: stop activity on the old writer, finish sync, recover pending work, call `transferOwnership(expectedOwner, newOwner)` on the current owner, finish sync again, and only then start the new writer. Incremented epochs invalidate old pending transactions. Do not run both writers while transfer propagates. iCloud is not a distributed lock service, and offline ownership transfer cannot be made safe by this contract alone.
+
+Restie remains owner of Home/Interests.md and its three marker pairs. Second Brain reads only the confirmed block and never writes any block in this build. New confirmations are canonical in memory.json. Do not edit Tasks/Promises.md from Second Brain. Its checkbox protocol and rendering remain Restie's responsibility. Task Inbox capture is an explicit user-action exception outside Personal System, reserved for the later What Next UI.
+
+## Files and projections
+
+| File | Meaning |
+| --- | --- |
+| Memory/memory.json | Current, retired and deleted/suppressed memory identities |
+| Memory/About Me.md | Human-readable projection; edits belong in the Memory UI/API |
+| Goals/goals.json | Goals, monthly objectives, hobbies and permanent accomplishments |
+| Goals/*.md | Readable projections, including Accomplishments.md |
+| Discovery/shelves.json | Ordered recommendation ids visible in each category |
+| Discovery/history.json | Every displayed recommendation, including terminal outcomes |
+| Activities/history.json | Suggested activities and their latest outcome |
+| Context/context.json | The only compact, privacy-filtered pet read surface |
+| Events/processed.json | Committed event hashes, deferred ids, rejection reasons, generation |
+| System/settings.json | Non-secret privacy, pause and shelf settings |
+| System/seed.json | Immutable initial baseline used for deterministic replay |
+| System/writer.json | Sole-writer identity and transfer epoch |
+| System/schema-version.json | Current schema version |
+| System/transaction.json | Temporary durable pending generation; never read by pets |
+| System/backups/ | Complete dated copies before future migrations |
+
+All JSON files carry schema_version: 1. JSON Schemas are published in `shared/schemas/`, with reusable definitions in definitions.json. Schema wrappers reference that file by its schema id; register it with the validator before validating wrappers. Human projections also carry schema_version frontmatter. Guide text is documentation, not an event source.
+
+Entity ids are stable: mem-, goal-, hobby-, rec-, act-, acc-. Entity records carry created/updated ISO 8601 timestamps. A write-once event uses at as its immutable creation timestamp and has no updated field. A file envelope uses schema_version and, where relevant, generation/generated_at rather than pretending to be an entity. Unknown historical dates and ratings remain unknown. New seed timestamps describe initialization, not historical completion dates.
+
+## Read context
+
+Read `Personal System/Context/context.json` as one complete file, validate schema_version, and keep the last valid snapshot if a file is missing, temporarily unavailable or a future version is unsupported. It remains readable when Obsidian is closed; generated_at identifies staleness and generation identifies committed changes. Never write it back. Do not scan System/transaction.json or concatenate canonical files to construct your own context.
+
+Context contains active non-sensitive goals and the objective for the current local month/year, eligible interests, hobbies, pins, up to five pending activities, and twelve recent accomplishments. Full accomplishments stay in goals.json and Accomplishments.md. Practice goals have no completion percentage. A paused system exports an empty What Next pool. Work hours are unset; all suggestions require an explicit request even after hours are configured, until a later reviewed proactive scheduler exists.
+
+It contains no diary text, raw note excerpts, sensitive goals or Becoming project data. Permission filtering also checks provenance and related ids. Becoming is sensitive by default even if moved to a different folder with its name intact. Per-note external opt-in permits only that note to be sent to an AI provider; it does not enable pet export. Arbitrarily renamed sensitive notes must remain in excluded_notes. Keep a safe excerpt policy separate from local statistics, which are off by default.
+
+## Publish an event
+
+Create one file at `Personal System/Events/<app>/<YYYY-MM-DD>/<ULID>.json`. Allowed app names are obsidian, restie-deskpet, obsidian-deskpet, muse. Date must equal the date portion of at, including the producer's chosen timezone. Use a standard 26-character ULID. Never reuse an id for a different payload, and never modify or delete a published file.
+
+```json
+{
+  "schema_version": 1,
+  "id": "01KVAY97A00000000000000001",
+  "app": "restie-deskpet",
+  "type": "activity.completed",
+  "at": "2026-12-17T20:15:00-06:00",
+  "ref": "act-example",
+  "data": { "feedback": "loved_it" }
+}
+```
+
+Write a uniquely named non-.json temporary file in the same directory, flush/close it, then publish the final name without overwriting an existing file. The TypeScript writer uses exclusive hard-link publication followed by temp cleanup on macOS. Swift clients may use an equivalent exclusive publication method; a replacing rename is not acceptable. If a retry finds identical bytes at the same final name, it succeeds without editing the file. A different payload is an error. Never store secrets or unrestricted personal text in an event.
+
+| Type | ref | Required data |
+| --- | --- | --- |
+| recommendation.feedback | rec-id | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide |
+| recommendation.pinned | rec-id | pinned: boolean |
+| activity.suggested | act-id | activity: complete activity record; matching id |
+| activity.accepted | act-id | empty object |
+| activity.dismissed | act-id | feedback: string |
+| activity.completed | act-id | feedback: string |
+| hobby.status_changed | hobby-id | status: active, curious, dormant, paused_on_purpose, seasonal, retired |
+| goal.progress | goal-id | progress: string, completed: boolean |
+| preference.stated | null | statement, domain, profile (enjoyment/awareness), supersedes (mem-id/null), sensitive: boolean |
+| observation | null | statement, domain, confidence (0–0.49), sensitive: boolean |
+
+Public events report actual user actions. preference.stated must be an explicit statement, never a guessed preference. observation remains inferred until the user confirms it. Producers must not turn low engagement into deletion of awareness topics. A source being fiction, paused, dormant, or unfinished is not evidence of a personal deficit.
+
+Additional canonical-owner events exist for editable state: memory.updated (record, confirmed), memory.deleted (empty object), goal.updated (record), goal.deleted (empty object), shelf.refreshed (category, replace_ids, items), settings.updated (settings). These require app: obsidian and writer ownership. They are not a capability offered to pet integrations. Local event files are not a cryptographic authentication boundary; any program with vault write access can tamper with files, which is diagnosed rather than trusted as a secure identity assertion.
+
+## Consolidation, ordering and recovery
+
+The data layer exposes `BrainStore.run()`. The later plugin shell will call it on load and periodically while open. It does not run while Obsidian is closed in this checkpoint. Events are validated, deduplicated by id, and replayed from the immutable seed in timestamp order, then ULID order for ties. Arrival order does not change the result. Activity declarations are materialized before outcomes to tolerate an outcome arriving first or producer clock skew. Unknown references are deferred and retried when the event set changes; they do not create invented entities. Clients should synchronize clocks and publish declarations before outcomes for recommendations and goals.
+
+Every run records hashes of accepted event files. An identical retry applies once. Conflicting uncommitted duplicate ids are excluded and diagnosed. If a previously committed event disappears or changes, consolidation stops and retains the last good snapshot: wait for sync or restore the immutable event. Malformed files remain untouched with a rejection reason. Unpublished temp files are ignored.
+
+Before writing outputs, the writer validates and saves a complete transaction. Each canonical output is replaced using a same-directory temp file, file flush and rename; context is published last. If interrupted, the next run first finishes the pending transaction. This gives replay-safe state and prevents duplicate accomplishments after a crash. It is not a cross-device distributed transaction or an atomic snapshot of every canonical file; pets therefore read only context.json. A local pid/device lock rejects concurrent writers; stale locks are recoverable only on the same device after the process is gone.
+
+No-event runs leave bytes unchanged, except calendar rollover may update current objectives. Schemas reject unknown versions; there is no speculative migration from an unknown future version. `backupBeforeMigration()` creates a dated complete backup and completion manifest before any future migrator may change schema/data. Version 1 is the only implemented version.
+
+## Memory deletion and historical retention
+
+Deleting a memory removes it from current memory/projections/context, records a tombstone, and suppresses reimport of the same normalized statement. Derived cards are hidden and redacted while retaining their history ids; activity references are similarly redacted. Retired memories remain in the canonical record for review but not the active pet profile. Confirming an inference requires an explicit confirmation flag.
+
+Immutable event files, seed baselines and migration backups retain historical content by design. Deletion is removal from live outputs, not secure erasure of every historical copy or iCloud history. A later user-requested historical erasure procedure must coordinate replay and backups; do not silently edit old events. Accomplishments are separate records and survive goal edits/deletion. Their sensitive flag and evidence filtering still apply to pet export.
+
+## Discovery and verification
+
+Shelves are ordered persisted ids. Opening/closing a view never refreshes them. Refresh replaces only the specified unpinned ids; pins remain. Terminal rejected, hidden and finished items stay excluded by provider identity or authored category/title identity, even if proposed with a new id. Feedback records are separate from the two preference profiles and never automatically remove awareness topics.
+
+The verifier currently supports ISBN lookup in Open Library, iTunes ids for podcasts/audiobooks, and conservative Wikidata entity/type matching for films/documentaries. It drops unknown or mismatched responses. Film/show type is derived from verifier data; no interactive Templater picker will run. Optional Google Books and TMDB adapters can be added in the Discovery UI phase. Courses/essays require HTTPS URLs that resolve on the explicit known-provider allowlist; redirects are rechecked and arbitrary hosts/credentials/ports are rejected. Successful resolution verifies existence, not course quality or endorsement. Skills, experiences and creative prompts are authored and have no external id. Full cover downloading and Library-note pinning remain in the next plugin phase.
+
+The preview's book metadata and local covers are separately verified design assets; they do not populate live shelves. Live shelves start empty. Seed financial resources are topic/source suggestions, not verified recommendations or personalized financial advice.
+
+## API and future migrations
+
+The pure TypeScript data layer is available from obsidian-core/src/index.ts. A later plugin shell will expose versioned `app.plugins.plugins['second-brain'].api` with the methods in the build prompt. It is not available in the running Obsidian app yet. AI calls, extraction hashes, settings UI, installation, Library capture, task capture and interactive views are later phases.
+
+Restie's local MemoryBook, MycotoMind, hobby/loop state and all pet stores are intentionally untouched. A later migration must preserve history, switch personal-memory reads to context, convert feedback to events, and transfer Interests.md ownership or establish a merge protocol. Until that migration, Restie still uses its existing memory and does not consume this snapshot automatically. mycoto-companion remains unchanged, including calendar export and promises handling. Muse has no software integration; hand-written valid event files can use app: muse.

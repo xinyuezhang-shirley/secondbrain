@@ -1,0 +1,34 @@
+import type { Context, Settings, State } from './types';
+export function normalizePath(path:string):string|null {
+ const p=path.replace(/\\/g,'/').normalize('NFC');
+ if(p.startsWith('/') || /^[a-z]:/i.test(p) || p.split('/').some(x=>x==='..'||x==='.'||x.startsWith('.')))return null;
+ return p.toLowerCase();
+}
+export function permitted(path:string,settings:Settings,purpose:'external'|'snapshot'='external'):boolean {
+ const p=normalizePath(path);if(!p)return false;
+ if(p.startsWith('personal system/') || p.startsWith('templates/'))return false;
+ if(settings.excluded_folders.some(f=>p.startsWith(f.replace(/\\/g,'/').toLowerCase().replace(/\/?$/,'/'))))return false;
+ const sensitive=p.includes('becoming');
+ const denied=settings.excluded_notes.some(n=>normalizePath(n)===p);
+ if(sensitive||denied)return purpose==='external'&&settings.external_note_opt_ins.some(n=>normalizePath(n)===p);
+ return true;
+}
+export function evidencePermitted(ref:string,settings:Settings):boolean {
+ if(/^(user:|event:|[0-7][0-9A-HJKMNP-TV-Z]{25}$)/.test(ref))return true;
+ return permitted(ref,settings,'snapshot');
+}
+export function excerpts(notes:{path:string;text:string}[],settings:Settings):{path:string;excerpt:string}[] {
+ if(settings.paused)return [];
+ return notes.filter(n=>permitted(n.path,settings)).map(n=>({path:n.path,excerpt:n.text.slice(0,2400)}));
+}
+export function contextFor(state:State,at:string,generation:number):Context {
+ const evidence=(refs:string[])=>refs.every(r=>evidencePermitted(r,state.settings));
+ const goals=state.goals.filter(g=>!g.sensitive&&g.status==='active'&&evidence(g.source_notes));
+ const allowedGoals=new Set(goals.map(g=>g.id));
+ const interests=state.memory.filter(m=>!m.sensitive&&['active','temporary'].includes(m.status)&&evidence(m.evidence));
+ const allowedMemory=new Set(interests.map(m=>m.id));
+ const references=(gs:string[],ms:string[]=[])=>gs.every(id=>allowedGoals.has(id))&&ms.every(id=>allowedMemory.has(id));
+ const date=new Date(at);
+ return {schema_version:1,generated_at:at,generation,paused:state.settings.paused,goals,current_objectives:goals.filter(g=>g.year===date.getFullYear()).flatMap(g=>g.months.filter(m=>m.month===date.getMonth()+1).map(month=>({goal_id:g.id,month}))),hobbies:state.hobbies.filter(h=>!h.sensitive&&h.status!=='retired'),interests,pinned:state.recommendations.filter(r=>r.pinned&&evidence(r.evidence)&&references(r.related_goals,r.related_interests)&&!['hidden','finished','not_interested'].includes(r.status)),what_next:state.settings.paused?[]:state.activities.filter(a=>a.status==='suggested'&&!a.sensitive&&evidence(a.evidence)&&references(a.related_goals)&&(!a.target||/^https:\/\//.test(a.target)||permitted(a.target,state.settings,'snapshot'))).slice(-5),accomplishments:state.accomplishments.filter(a=>!a.sensitive&&evidence(a.evidence)).slice(-12)};
+}
+export function shouldSuggest(explicit:boolean,settings:Settings):boolean {return explicit&&!settings.paused;}

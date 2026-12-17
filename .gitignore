@@ -25,3 +25,9 @@ Icon?
 
 # Live2D Cubism Core: proprietary, not redistributable. Download it yourself (see obsidian-deskpet/README.md)
 obsidian-deskpet/plugin/vendor/live2dcubismcore.min.js
+
+# Second Brain local settings, builds, and verification output
+**/data.json
+obsidian-core/dist/
+obsidian-core/coverage/
+obsidian-core/.artifacts/

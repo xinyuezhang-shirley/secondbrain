@@ -1,0 +1,17 @@
+export const VERSION = 1 as const;
+export type Profile = 'enjoyment' | 'awareness';
+export type Stamp = { id: string; created: string; updated: string };
+export type Memory = Stamp & { kind: 'preference'|'interest'|'dislike'|'goal_link'|'constraint'|'pattern'|'accomplishment'; domain:string; statement:string; source:'explicit'|'inferred'|'feedback'|'import'; profile:Profile; confidence:number; status:'active'|'temporary'|'paused'|'retired'; evidence:string[]; last_confirmed:string|null; sensitive:boolean; supersedes:string|null };
+export type Month = {month:number;objective:string;resources:string[];exercises:string[];deliverable:string;what_i_learned:string};
+export type Goal = Stamp & {title:string;type:'outcome'|'learning'|'practice'|'creative_project'|'life_admin'|'exploration'|'experience';status:'active'|'paused'|'completed'|'retired';sensitive:boolean;note:string;source_notes:string[];year:number|null;months:Month[];progress:string};
+export type Hobby = Stamp & {title:string;status:'active'|'curious'|'dormant'|'paused_on_purpose'|'seasonal'|'retired';sensitive:boolean};
+export type Accomplishment = Stamp & {title:string;goal_id:string|null;evidence:string[];sensitive:boolean};
+export const categories = ['books','audiobooks','podcasts','films','documentaries','essays','courses','skills','experiences','creative_prompts'] as const;
+export type Category = typeof categories[number];
+export type Recommendation = Stamp & {category:Category;group:'interests'|'exploring';title:string;creator:string;description:string;minutes:number|null;reason:string;related_goals:string[];related_interests:string[];evidence:string[];url:string|null;cover:string|null;verification:{kind:'verified'|'authored';provider:string;external_id:string|null;verified_at:string;media_type:'book'|'movie'|'show'|null};pinned:boolean;status:'shown'|'interested'|'not_interested'|'finished'|'in_progress'|'hidden';feedback:string};
+export type Activity = Stamp & {title:string;minutes:number;mode:'surprise'|'learn'|'make'|'relax'|'revisit'|'goal'|'move'|'new';energy:'low'|'medium'|'high'|null;target:string|null;related_goals:string[];evidence:string[];sensitive:boolean;status:'suggested'|'accepted'|'dismissed'|'completed';feedback:string};
+export type Settings = {excluded_folders:string[];excluded_notes:string[];external_note_opt_ins:string[];local_statistics:boolean;paused:boolean;work_hours:null|{start:number;end:number;weekdays:number[]};shelf_size:number;interest_count:number;weights:Record<'interests'|'goals'|'emerging'|'novelty'|'dormant',number>};
+export type BrainEvent = {schema_version:1;id:string;app:'obsidian'|'restie-deskpet'|'obsidian-deskpet'|'muse';type:string;at:string;ref:string|null;data:Record<string,unknown>};
+export type State = {memory:Memory[];deleted_ids:string[];suppressed_statements:string[];goals:Goal[];hobbies:Hobby[];accomplishments:Accomplishment[];recommendations:Recommendation[];shelves:Record<string,string[]>;activities:Activity[];settings:Settings};
+export type Context = {schema_version:1;generated_at:string;generation:number;paused:boolean;goals:Goal[];current_objectives:{goal_id:string;month:Month}[];hobbies:Hobby[];interests:Memory[];pinned:Recommendation[];what_next:Activity[];accomplishments:Accomplishment[]};
+export type Processed = {schema_version:1;events:Record<string,string>;deferred:string[];rejected:Record<string,string>;generation:number};
