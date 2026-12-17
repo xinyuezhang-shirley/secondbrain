@@ -170,6 +170,8 @@ getMemory({kind}), updateMemory(record), on(eventName, cb)
 
 ## 7. Visual design
 
+> **Updated 17 Dec 2026:** the approved direction is `design/preview.html` (study 02) and `design/DIRECTION.md`. They replace the typefaces and colors listed below. The remaining principles in this section still apply.
+
 My visual language is **archival, clean and minimalist, with excellent typography**. Think of a well-kept library catalog, or a museum's collection index rendered on good paper. It should feel quiet and considered, and nothing like a SaaS analytics dashboard.
 
 **Type** (bundle the fonts locally as woff2 inside the plugin; they are all OFL, and nothing loads from the network):

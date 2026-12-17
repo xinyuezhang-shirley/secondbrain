@@ -13,6 +13,6 @@ This static preview is separate from live Discovery shelves. Ten book records we
 - [Ways of Seeing](https://openlibrary.org/books/OL7348382M) — ISBN 9780140135152; cover source: https://covers.openlibrary.org/b/id/95273-M.jpg?default=false
 - [The Design of Everyday Things](https://openlibrary.org/books/OL25726927M) — ISBN 9780465050659; cover source: https://covers.openlibrary.org/b/id/15385850-M.jpg?default=false
 
-Fonts: Cormorant Garamond, Literata (regular/italic), IBM Plex Mono. Latin WOFF2 subsets were copied from the pinned @fontsource packages in package-lock.json. SIL Open Font License texts are bundled in assets/fonts. No font or cover loads from the network when the page opens.
+Fonts: study 02 (preview.html) uses Anton, Newsreader and Courier Prime from @fontsource 5.3.1, and study 01 (preview-v1.html) uses Cormorant Garamond, Literata and IBM Plex Mono. All are under the SIL Open Font License, with license texts in assets/fonts. Nothing loads from the network.
 
 Book covers remain their respective owners’ artwork and are included for this local personal design review, not offered under the font licenses.
