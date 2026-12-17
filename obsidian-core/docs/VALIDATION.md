@@ -12,3 +12,12 @@
 - Production initialization created Personal System and the local device identity, imported the existing confirmed block without changing it, and did not install/enable a plugin. Integrity hashes confirmed the inspected existing interests/task/style/Base/template/companion files and community-plugins.json were unchanged. This was initialization, not a test against the real vault.
 
 Not yet exercised: an installed Obsidian ItemView, actual multi-device iCloud transfer, AI providers, background runtime consolidation, Library-note pinning or pet migration. These belong to later approved phases. The preview's actions are deliberately inactive and its book shelf does not populate the live canonical shelf.
+
+
+## Study 03 design revision
+
+- Replaced the preview with interactive folder navigation, a single open file, equal-height individual paper cards, visible button treatments, local textures and a book-detail dialog.
+- `npm run preview:check` passed at 1440, 900 and 390 px in light and dark. Checked card heights, no horizontal overflow, local cover loading, folder/category selection, modal opening/closing, feedback alternatives, read/pin state, explicit sample activities, keyboard navigation and reset on reload.
+- Visually inspected desktop light/dark and narrow-screen book conversation screenshots. Adjusted title baselines and made the Close control sticky in the dialog.
+- No network requests or browser script errors. Chat is an explicitly labeled scripted demo; it does not call a provider or save a user's messages. Core data-layer files and the live vault were not modified by this design revision.
+- Prior studies are retained as preview-v1.html and preview-v2.html. Current design direction is documented in design/DIRECTION.md and remains awaiting user review.

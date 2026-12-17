@@ -1,7 +1,7 @@
 # Current checkpoint
 
 - Completed: schemas, ownership, event consolidation, context, seeds and 38 fixture tests. Personal System initialized on the designated Mac.
-- Completed: static Index, Discovery and What Next preview in light and dark; verified at 1440 px and 390 px.
+- Revised: study 03 interactive folder-and-paper preview, following the user’s design feedback. Includes book popups, sample chat/alternatives, equal-height cards and light/dark themes.
 - Waiting for user design review. Stopped before plugin shell, interactive views or installation.
 
 ## Approved inspection decisions

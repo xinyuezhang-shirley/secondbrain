@@ -1,6 +1,6 @@
 # Second Brain
 
-A calm, archival home for interests, goals and things worth trying. This checkpoint implements the version 1 data layer and a static design preview. It does not install an Obsidian plugin or change either deskpet.
+A calm, archival home for interests, goals and things worth trying. This checkpoint implements the version 1 data layer and an interactive design preview. It does not install an Obsidian plugin or change either deskpet.
 
 ## Development
 
@@ -14,4 +14,4 @@ The event reducer uses full deterministic replay for this first implementation. 
 
 ## Design review
 
-Open design/preview.html locally. It shows Index, a ten-book Discovery shelf, and What Next in light and dark. It loads only local fonts and covers. Controls are labeled as static design examples and do not alter the vault. See design/SOURCES.md for asset provenance.
+Open design/preview.html locally. Study 03 uses a colored folder rack to switch between views, equal-height paper book cards, and clickable book files with a sample conversation and alternatives. It supports light/dark paper and narrow panes, loads only local fonts and covers, and never changes the vault. Chat is explicitly a local demo, not a connected AI. Run `node scripts/check-preview.mjs` for browser interaction checks. See design/SOURCES.md for asset provenance.

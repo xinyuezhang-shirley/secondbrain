@@ -1,6 +1,6 @@
 # Preview sources
 
-This static preview is separate from live Discovery shelves. Ten book records were verified through Open Library on 17 December 2026; covers are local downloads, not remote embeds. Metadata is preserved in sources.json and metadata-additional.json. Page counts are from the selected editions; the curator notes and descriptions are original editorial text. The pinned state and accession labels are illustrative, not user actions.
+This interactive preview is separate from live Discovery shelves. Ten book records were verified through Open Library on 17 December 2026; covers are local downloads, not remote embeds. Metadata is preserved in sources.json and metadata-additional.json. Page counts are from the selected editions; the curator notes and descriptions are original editorial text. The pinned state and accession labels are illustrative, not user actions.
 
 - [Invisible cities](http://openlibrary.org/books/OL16827152M/Invisible_cities) — ISBN 9780156453806; cover source: https://covers.openlibrary.org/b/id/14948092-M.jpg
 - [Ficciones](https://openlibrary.org/books/OL7874504M) — ISBN 9780802130303; cover source: https://covers.openlibrary.org/b/id/13414336-M.jpg?default=false
@@ -13,6 +13,8 @@ This static preview is separate from live Discovery shelves. Ten book records we
 - [Ways of Seeing](https://openlibrary.org/books/OL7348382M) — ISBN 9780140135152; cover source: https://covers.openlibrary.org/b/id/95273-M.jpg?default=false
 - [The Design of Everyday Things](https://openlibrary.org/books/OL25726927M) — ISBN 9780465050659; cover source: https://covers.openlibrary.org/b/id/15385850-M.jpg?default=false
 
-Fonts: study 02 (preview.html) uses Anton, Newsreader and Courier Prime from @fontsource 5.3.1, and study 01 (preview-v1.html) uses Cormorant Garamond, Literata and IBM Plex Mono. All are under the SIL Open Font License, with license texts in assets/fonts. Nothing loads from the network.
+Fonts: studies 02 and 03 (preview-v2.html and preview.html) uses Anton, Newsreader and Courier Prime from @fontsource 5.3.1, and study 01 (preview-v1.html) uses Cormorant Garamond, Literata and IBM Plex Mono. All are under the SIL Open Font License, with license texts in assets/fonts. Nothing loads from the network.
 
 Book covers remain their respective owners’ artwork and are included for this local personal design review, not offered under the font licenses.
+
+Study 03: paper-grain.svg is an original procedural SVG texture. Paperclip, tape, folder tabs and paper edges are CSS shapes. The public book descriptions are original editorial summaries. The supplied user images guided composition and materials; they are not embedded or redistributed in the preview.
