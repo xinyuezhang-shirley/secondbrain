@@ -22,3 +22,6 @@ obsidian-deskpet/plugin/data.json
 # macOS
 .DS_Store
 Icon?
+
+# Live2D Cubism Core: proprietary, not redistributable. Download it yourself (see obsidian-deskpet/README.md)
+obsidian-deskpet/plugin/vendor/live2dcubismcore.min.js

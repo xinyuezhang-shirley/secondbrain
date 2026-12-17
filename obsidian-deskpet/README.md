@@ -29,3 +29,7 @@ The character uses the supplied `mycoto.moc3`, textures, physics, and expression
 Local copies: PixiJS 6.5.10 (MIT), pixi-live2d-display 0.4.0 (MIT), and Live2D Cubism Core from the official Live2D SDK endpoint. Retain library notices and review the Live2D SDK and character permissions before redistributing this personal build. Sources: https://github.com/pixijs/pixijs, https://github.com/guansss/pixi-live2d-display, https://www.live2d.com/en/sdk/license/.
 
 To disable: turn off Mycoto in Obsidian → Settings → Community plugins, then quit its menu-bar launcher. Captured notes remain ordinary Markdown files in your vault.
+
+## Live2D Cubism Core (not in this repo)
+
+`plugin/vendor/live2dcubismcore.min.js` is Live2D's proprietary Cubism Core and is not redistributed here. Download Cubism SDK for Web from https://www.live2d.com/en/sdk/download/web/ (accept the license), then copy `Core/live2dcubismcore.min.js` into `plugin/vendor/`.
