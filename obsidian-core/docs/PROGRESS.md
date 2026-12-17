@@ -1,8 +1,8 @@
 # Current checkpoint
 
 - Completed: schemas, ownership, event consolidation, context, seeds and 38 fixture tests. Personal System initialized on the designated Mac.
-- In progress: final review of the static Index, Discovery and What Next preview in light and dark.
-- Pending: stop for design review; do not implement or install plugin UI yet.
+- Completed: static Index, Discovery and What Next preview in light and dark; verified at 1440 px and 390 px.
+- Waiting for user design review. Stopped before plugin shell, interactive views or installation.
 
 ## Approved inspection decisions
 
