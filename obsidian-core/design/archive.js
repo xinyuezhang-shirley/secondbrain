@@ -11,17 +11,29 @@
  function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,4200);}
  function card(b){
   const index=books.indexOf(b),isPinned=pinned.has(b.id),color=index%4===2?'pink':index%4===3?'blue-paper':'';
+  const descriptions=[
+   'Imagined cities, described through conversations between Marco Polo and Kublai Khan.',
+   'Stories about invented books, labyrinths and the unreliability of memory.',
+   'An introspective novel about alienation and the difficulty of belonging.',
+   'Fragments of a life: observations, dreams and reflections on ordinary days.',
+   'A twelve-week course of exercises for returning to a creative practice.',
+   'Stephen King’s writing life, with practical thoughts on drafting and revision.',
+   'An introduction to investing, financial markets and long-term strategies.',
+   'An accessible account of scientific discoveries and the people behind them.',
+   'Essays on images, art and how context changes what we see.',
+   'Why everyday objects work—or don’t—and what that teaches us about design.'
+  ];
   return `<article class="book-card paper ${color}" tabindex="0" data-id="${b.id}" aria-label="${esc(b.title)} book card">
-   ${isPinned?'<span class="paperclip" aria-hidden="true"></span><span class="pin-stamp" aria-hidden="true">PINNED</span>':index===0||index===8?'<span class="tape" aria-hidden="true"></span>':''}
-   <div class="book-code"><span class="meta">${b.catalog}</span><span class="meta">${b.pages} PP.</span></div>
-   <button class="cover-button" data-open="${b.id}" aria-label="Open ${esc(b.title)}"><img src="${b.cover}" alt="${esc(b.title)} cover" width="145" height="168"></button>
-   <button class="book-title-button" data-open="${b.id}"><h3>${esc(b.title)}</h3></button>
-   <p class="author">${esc(b.creator)}</p><p class="book-tag">${esc(b.label)}</p>
-   <div class="card-actions"><button class="button open-book" data-open="${b.id}">Open file ↗</button><button class="button pin-button" data-pin="${b.id}" aria-pressed="${isPinned}" aria-label="${isPinned?'Unpin':'Pin'} ${esc(b.title)}">${isPinned?'Pinned':'Pin'}</button></div></article>`;
+   ${isPinned?'<span class="paperclip" aria-hidden="true"></span>':index===0||index===8?'<span class="tape" aria-hidden="true"></span>':''}
+   <div class="book-code"><span class="meta">${b.catalog}</span><span class="meta">${b.pages} pages</span></div>
+   <button class="cover-button" data-open="${b.id}" aria-label="Open ${esc(b.title)}"><img src="${b.cover}" alt="${esc(b.title)} cover" width="128" height="185"></button>
+   <div class="book-copy"><button class="book-title-button" data-open="${b.id}"><h3>${esc(b.title)}</h3></button>
+   <p class="author">${esc(b.creator)}</p><p class="short-description">${esc(descriptions[index])}</p></div>
+   <div class="card-actions"><button class="button open-book" data-open="${b.id}">Details & discussion</button><button class="button pin-button" data-pin="${b.id}" aria-pressed="${isPinned}" aria-label="${isPinned?'Unpin':'Pin'} ${esc(b.title)}">${isPinned?'Pinned':'Pin'}</button></div></article>`;
  }
  function render(){
   $('.category-tabs').innerHTML=categories.map((c,i)=>`<button class="category-tab" id="category-${i}" role="tab" aria-selected="${state.category===c}" aria-controls="category-content" tabindex="${state.category===c?0:-1}" data-category="${c}">${c}</button>`).join('');
-  $('#category-title').textContent=state.category.toUpperCase();
+  $('#category-title').textContent=state.category;
   const active=state.order.map(bookById).filter(b=>!read.has(b.id));
   $('#shelf-content').setAttribute('role','tabpanel');$('#shelf-content').setAttribute('aria-labelledby','category-'+categories.indexOf(state.category));
   // All category tabs point to the same dynamic region.
@@ -54,7 +66,7 @@
  }
  function addMessage(role,text){
   const div=document.createElement('div');div.className='message '+role;
-  const label=document.createElement('span');label.className='speaker';label.textContent=role==='user'?'YOUR NOTE':'SAMPLE CURATOR';
+  const label=document.createElement('span');label.className='speaker';label.textContent=role==='user'?'You':'Preview reply';
   const p=document.createElement('p');p.textContent=text;div.append(label,p);$('#chat-log').append(div);return div;
  }
  function openBook(id){
@@ -68,7 +80,7 @@
   $('#detail-description').textContent=b.description;$('#detail-reason').textContent=b.reason;
   $('#detail-source').href=b.source;$('#detail-pin').disabled=read.has(id);$('#detail-pin').textContent=read.has(id)?'Read · preview':pinned.has(id)?'Unpin book':'Pin book';
   $('#chat-log').replaceChildren();$('#chat-input').value='';
-  addMessage('assistant','Keep it, question it, or tell me what you’d rather read.');
+  addMessage('assistant','What would you like to know about this book?' );
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;$('#close-dialog').focus({preventScroll:true});
  }
  function alternatives(kind){
@@ -110,9 +122,9 @@
  }
  function activityCards(minutes=15,mode='surprise'){
   const choices={
-   learn:[['FINANCE','ETF or mutual fund?',`Use ${minutes} minutes to compare the two. Write the distinction and one question in your finance notes.`],['GEOGRAPHY','Five flags, from memory',`Look at five country flags, put them away, then sketch what you remember for ${minutes} minutes.`],['READING','Read one short passage',`Choose a book nearby. Read for ${minutes} minutes and keep one sentence that catches your attention.`]],
-   make:[['DRAWING','One cup, three ways',`For ${minutes} minutes, draw a cup as a contour, a silhouette and a study of its shadow.`],['WRITING','A room in six lines',`Give yourself ${minutes} minutes to describe an imaginary room without naming anything inside it.`],['DRAWING','Collect three colors',`Use ${minutes} minutes to find three colors nearby. Put them on one page as a small palette.`]],
-   relax:[['REST','Leave the time unclaimed',`Take ${minutes} minutes by a window, with a drink, or doing nothing. No reflection required.`],['REVISIT','Return to a favorite',`Spend ${minutes} minutes with a familiar poem or song. There is nothing to finish.`],['PAUSE','Step away from the screen',`For ${minutes} minutes, leave the screen behind and settle somewhere comfortable.`]]
+   learn:[['FINANCE','Compare ETFs and mutual funds',`Use ${minutes} minutes to compare the two. Write the distinction and one question in your finance notes.`],['GEOGRAPHY','Five flags, from memory',`Look at five country flags, put them away, then sketch what you remember for ${minutes} minutes.`],['READING','Read one short passage',`Choose a book nearby. Read for ${minutes} minutes and keep one sentence that catches your attention.`]],
+   make:[['DRAWING','Practice drawing a cup',`For ${minutes} minutes, draw a cup as a contour, a silhouette and a study of its shadow.`],['WRITING','Describe a room',`Give yourself ${minutes} minutes to describe an imaginary room without naming anything inside it.`],['DRAWING','Make a color study',`Use ${minutes} minutes to find three colors nearby. Put them on one page as a small palette.`]],
+   relax:[['REST','Take a break',`Take ${minutes} minutes by a window, with a drink, or doing nothing. No reflection required.`],['REVISIT','Reread a favorite poem',`Spend ${minutes} minutes with a familiar poem or song. There is nothing to finish.`],['PAUSE','Step away from the screen',`For ${minutes} minutes, leave the screen behind and settle somewhere comfortable.`]]
   };
   const list=mode==='surprise'?[choices.learn[0],choices.make[0],choices.relax[0]]:choices[mode];
   $('#activity-cards').innerHTML=list.map(([tag,title,description],i)=>`<article class="paper activity-card ${i===1?'blue-paper':i===2?'pink':'ruled'}">${i===0?'<span class="tape" aria-hidden="true"></span>':''}<span class="meta">${tag} / ${minutes} MIN</span><h2>${title}</h2><p>${description}</p><div class="card-bottom"><button class="button" data-demo="This starts your activity in the plugin; nothing is recorded in this preview.">Let’s do it</button><button class="text-button" data-demo="Saved for later in this preview only.">Later</button></div></article>`).join('');

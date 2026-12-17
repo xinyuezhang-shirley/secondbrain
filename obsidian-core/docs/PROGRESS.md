@@ -1,7 +1,7 @@
 # Current checkpoint
 
 - Completed: schemas, ownership, event consolidation, context, seeds and 38 fixture tests. Personal System initialized on the designated Mac.
-- Revised: study 03 interactive folder-and-paper preview, following the user’s design feedback. Includes book popups, sample chat/alternatives, equal-height cards and light/dark themes.
+- Revised again following user feedback: generated paper texture, side-pulled overlapping folders, larger category flaps, wide cards with short descriptions, plain serif typography, and removal of decorative branding/footers and hard-offset shadows. Book popups and sample chat remain functional.
 - Waiting for user design review. Stopped before plugin shell, interactive views or installation.
 
 ## Approved inspection decisions

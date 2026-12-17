@@ -21,3 +21,10 @@ Not yet exercised: an installed Obsidian ItemView, actual multi-device iCloud tr
 - Visually inspected desktop light/dark and narrow-screen book conversation screenshots. Adjusted title baselines and made the Close control sticky in the dialog.
 - No network requests or browser script errors. Chat is an explicitly labeled scripted demo; it does not call a provider or save a user's messages. Core data-layer files and the live vault were not modified by this design revision.
 - Prior studies are retained as preview-v1.html and preview-v2.html. Current design direction is documented in design/DIRECTION.md and remains awaiting user review.
+
+
+## Material and proportion revision
+
+- Browser checks passed at 1440, 900 and 390 px: equal-height wide cards, no text/action overlap, no page overflow, loaded local assets, and actual horizontal folder displacement with zero vertical displacement. Existing popup, feedback, pinning and keyboard checks still pass.
+- Replaced the faint procedural treatment with a generated local paper material; differentiated folder board, card stock and desk through scale and tint. Removed hard-offset shadows, condensed headings and decorative page headers/footers.
+- Added short descriptions to each card. The prior interactive version is preserved in preview-v3.html with its own archived CSS and JavaScript. No live vault or canonical data-layer changes.

@@ -18,3 +18,5 @@ Fonts: studies 02 and 03 (preview-v2.html and preview.html) uses Anton, Newsread
 Book covers remain their respective owners’ artwork and are included for this local personal design review, not offered under the font licenses.
 
 Study 03: paper-grain.svg is an original procedural SVG texture. Paperclip, tape, folder tabs and paper edges are CSS shapes. The public book descriptions are original editorial summaries. The supplied user images guided composition and materials; they are not embedded or redistributed in the preview.
+
+Current material revision: assets/cotton-paper.png is an original generated paper texture, created with the image-generation tool for this project. It is bundled locally and tinted at different scales for folder board, paper sheets and the desk. No network request is made for textures. The current interface uses Newsreader and IBM Plex Mono; previous font choices remain only for archived previews.
