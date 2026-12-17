@@ -14,4 +14,4 @@ The event reducer uses full deterministic replay for this first implementation. 
 
 ## Design review
 
-Open design/preview.html locally. The current preview uses overlapping textured folders that pull sideways, wide paper book cards with short descriptions, and book popups with a sample conversation and alternatives. It supports light/dark paper and narrow panes, loads only local fonts and covers, and never changes the vault. Chat is explicitly a local demo, not a connected AI. Run `node scripts/check-preview.mjs` for browser interaction checks. See design/SOURCES.md for asset provenance.
+Open design/preview.html locally. The current preview uses the restored colored folders in a horizontal row that expand sideways, wide book cards with short descriptions and paper texture only on the outer background, and book popups with a sample conversation and alternatives. It supports light/dark paper and narrow panes, loads only local fonts and covers, and never changes the vault. Chat is explicitly a local demo, not a connected AI. Run `node scripts/check-preview.mjs` for browser interaction checks. See design/SOURCES.md for asset provenance.

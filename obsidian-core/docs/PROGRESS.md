@@ -1,7 +1,7 @@
 # Current checkpoint
 
 - Completed: schemas, ownership, event consolidation, context, seeds and 38 fixture tests. Personal System initialized on the designated Mac.
-- Revised again following user feedback: generated paper texture, side-pulled overlapping folders, larger category flaps, wide cards with short descriptions, plain serif typography, and removal of decorative branding/footers and hard-offset shadows. Book popups and sample chat remain functional.
+- Restored at the user’s request: the earlier colors/fonts and side-by-side folder row. Horizontal folder expansion, background-only paper texture, plain titles and short book descriptions remain. Awaiting review.
 - Waiting for user design review. Stopped before plugin shell, interactive views or installation.
 
 ## Approved inspection decisions

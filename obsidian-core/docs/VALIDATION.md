@@ -28,3 +28,8 @@ Not yet exercised: an installed Obsidian ItemView, actual multi-device iCloud tr
 - Browser checks passed at 1440, 900 and 390 px: equal-height wide cards, no text/action overlap, no page overflow, loaded local assets, and actual horizontal folder displacement with zero vertical displacement. Existing popup, feedback, pinning and keyboard checks still pass.
 - Replaced the faint procedural treatment with a generated local paper material; differentiated folder board, card stock and desk through scale and tint. Removed hard-offset shadows, condensed headings and decorative page headers/footers.
 - Added short descriptions to each card. The prior interactive version is preserved in preview-v3.html with its own archived CSS and JavaScript. No live vault or canonical data-layer changes.
+
+
+## Restoration after material revision
+
+Restored the earlier palette and fonts from archive-v3.css. Browser checks cover horizontal folder expansion without vertical translation, background-only use of the cotton-paper asset, equal-height cards, description/action separation, local assets and existing interactions at 1440/900/390 px. No vault/data-layer changes.
