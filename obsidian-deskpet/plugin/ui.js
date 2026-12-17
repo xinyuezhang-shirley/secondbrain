@@ -1,68 +1,1111 @@
 'use strict';
-const $=s=>document.querySelector(s),pending=new Map();let seq=0,data,tab='home',filter='all',model,app,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,previewId=null,notePath='',polling=false,agentBusy=false,queryTimer;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function api(action,payload={}){return new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(Error('Obsidian did not respond. Keep Obsidian open and try again.'));},90000);pending.set(id,{resolve,reject,timer});parent.postMessage({type:'mycoto-request',token:window.MYCOTO_TOKEN,id,action,payload},'*');});}
-window.addEventListener('message',e=>{if(e.source!==parent||e.data?.token!==window.MYCOTO_TOKEN||e.data?.type!=='mycoto-response')return;const p=pending.get(e.data.id);if(!p)return;pending.delete(e.data.id);clearTimeout(p.timer);e.data.error?p.reject(Error(e.data.error)):p.resolve(e.data.result);});
-function toast(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').hidden=true,6500);}
-function report(err){toast(err.message||String(err));react('流汗','Something needs a little attention.');}
-async function react(expression,text){if(text)$('#speech').textContent=text;if(model)try{await model.expression(expression);}catch{} }
-const moods={home:['腮红','A little space for everything on your mind.'],tasks:['呆','One thing at a time. We have room.'],dreams:['爱心眼','Let’s catch it before it fades.'],creative:['星星眼','Something lovely could start here.'],ask:['➡️wink','Your existing agent, right here with us.']};
-function localDay(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-function taskRows(items){if(!items.length)return '<div class="empty">Nothing here right now. A little breathing room.</div>';return items.map(t=>`<div class="task"><input type="checkbox" aria-label="Complete ${esc(t.text)}" data-task="${esc(JSON.stringify(t))}"><div class="task-body"><p>${esc(t.text)}</p><small>${esc(t.path.replace(/\.md$/,''))}</small>${t.due?`<span class="due">${t.due<localDay()?'Past due · ':''}${esc(t.due)}</span>`:''}</div><button data-note="${esc(t.path)}" title="Read source note">↗</button></div>`).join('');}
-function cards(items){return items.length?items.map(n=>`<button class="note-card" data-note="${esc(n.path)}"><strong>${esc(n.title)}</strong><p>${esc(n.excerpt)}</p><small>${esc(n.path.replace(/\.md$/,''))}</small></button>`).join(''):'<div class="empty">No notes found. Try a different word or capture a new thought.</div>';}
-function quickCapture(){return '<div class="capture-buttons"><button data-capture="task"><b>☑</b>Add a task<small>Get it off your mind</small></button><button data-capture="dream"><b>☾</b>Catch a dream<small>Keep the strange details</small></button><button data-capture="idea"><b>✧</b>Keep an idea<small>Let it become something</small></button></div>';}
-function render(){
-  if(!data)return;
-  const titles={home:'What’s on your mind?',tasks:'A little direction.',dreams:'From the other side of sleep.',creative:'Make room for possibility.',ask:'Think out loud with me.'};$('#heading').textContent=titles[tab];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-  let html='';
-  if(tab==='home')html=`<p class="intro">${data.counts.notes.toLocaleString()} notes, ${data.counts.dreams} dreams, and room for your next idea.</p>${quickCapture()}<input class="search" id="search" type="search" placeholder="Find a thought, a project, a fragment…" aria-label="Search vault"><div id="searchResults"><div class="section-head"><h3>On your horizon</h3><small>${data.counts.tasks} open tasks</small></div>${taskRows(data.tasks.slice(0,4))}<div class="section-head"><h3>Recently in your orbit</h3></div>${cards(data.results.slice(0,4))}</div>`;
-  if(tab==='tasks'){let items=data.tasks.filter(t=>filter==='all'||filter==='today'&&t.due===localDay()||filter==='overdue'&&t.due&&t.due<localDay()||filter==='undated'&&!t.due);html=`<div class="section-head"><span class="count">${items.length} tasks · showing up to 150</span><button class="primary" data-capture="task">+ Add task</button></div><div class="filters">${[['all','All'],['today','Today'],['overdue','Past due'],['undated','No date']].map(([k,v])=>`<button class="${filter===k?'active':''}" data-filter="${k}">${v}</button>`).join('')}</div>${taskRows(items.slice(0,150))}`;}
-  if(tab==='dreams'||tab==='creative')html=`<p class="intro">${tab==='dreams'?'Your original words, kept intact. Open any entry to revisit it.':'Your characters, writing, art, and unfinished possibilities.'}</p><button class="primary" data-capture="${tab==='dreams'?'dream':'idea'}">+ ${tab==='dreams'?'Capture a dream':'Capture an idea'}</button><div class="section-head"><h3>Recent notes</h3></div>${cards(tab==='dreams'?data.dreams:data.creative)}`;
-  if(tab==='ask')html=`<p class="intro">Uses your current Copilot agent and its existing settings. Prompts run with that agent’s tools and permissions.</p><div class="agent-controls"><span id="agentState">Connecting…</span><button class="quiet" id="copilotOpen">Open Copilot ↗</button></div><div id="agentAttention" hidden class="notice">Your agent needs a decision. <button id="reviewAgent">Review in Copilot ↗</button></div><div id="messages"></div><form id="askForm"><label for="askText">Tell Mycoto what you need</label><textarea id="askText" placeholder="What should I work on today? Or: help me find a thread through my recent dreams."></textarea><div class="ask-send"><button type="button" class="quiet" id="stopAgent">Stop</button><button type="submit" class="primary" id="sendAgent">Ask my agent ✦</button></div></form>`;
-  $('#content').innerHTML=html;wire();if(tab==='ask')pollAgent();
+const $ = (s) => document.querySelector(s);
+const pending = new Map();
+let seq = 0;
+const queue = [];
+window.mycotoBridge = {
+  take() { return queue.splice(0); },
+  deliver(msg) {
+    const item = pending.get(msg.id);
+    if (!item) return;
+    pending.delete(msg.id);
+    clearTimeout(item.timer);
+    msg.error ? item.reject(Error(msg.error)) : item.resolve(msg.result);
+  },
+};
+function api(action, payload = {}) {
+  if (window.__MYCOTO_PREVIEW) return previewApi(action, payload);
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(Error('Obsidian did not answer. Keep it open, even if the window is hidden.'));
+    }, 90000);
+    pending.set(id, { resolve, reject, timer });
+    queue.push({ id, action, payload });
+    console.debug('mycoto:wake');
+  });
 }
-function wire(){
-  $('#content').querySelectorAll('[data-capture]').forEach(b=>b.onclick=()=>capture(b.dataset.capture));
-  $('#content').querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>readNote(b.dataset.note));
-  $('#content').querySelectorAll('[data-task]').forEach(b=>b.onchange=async()=>{b.disabled=true;try{await api('toggle',JSON.parse(b.dataset.task));react('星星眼','A little less to carry. Nice work.');await refresh();}catch(e){b.checked=false;b.disabled=false;report(e);}});
-  $('#content').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});
-  if($('#search'))$('#search').oninput=e=>{const q=e.target.value;clearTimeout(queryTimer);queryTimer=setTimeout(async()=>{try{const result=await api('snapshot',{query:q});if(tab==='home'&&$('#search')?.value===q){$('#searchResults').innerHTML=cards(result.results);$('#searchResults').querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>readNote(b.dataset.note));}}catch(e){report(e);}},220);};
-  if($('#askForm')){
-    $('#copilotOpen').onclick=$('#reviewAgent').onclick=()=>api('copilot-open').catch(report);
-    $('#stopAgent').onclick=()=>api('agent-stop').then(pollAgent).catch(report);
-    $('#askForm').onsubmit=async e=>{e.preventDefault();const text=$('#askText').value.trim();if(!text||agentBusy)return;const btn=$('#sendAgent');btn.disabled=true;try{await api('agent-send',{text});$('#askText').value='';react('呆','Following the thread…');await pollAgent();}catch(err){report(err);btn.disabled=false;}};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const localDay = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const clip = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+let remoteMod;
+function remoteApi() {
+  if (remoteMod !== undefined) return remoteMod;
+  remoteMod = null;
+  const candidates = ['@electron/remote'];
+  try {
+    if (typeof process !== 'undefined' && process.resourcesPath) {
+      candidates.push(process.resourcesPath + '/app.asar/node_modules/@electron/remote/renderer/index.js');
+    }
+  } catch {}
+  for (const id of candidates) {
+    try { remoteMod = require(id); break; } catch {}
+  }
+  if (!remoteMod) { try { remoteMod = require('electron').remote || null; } catch {} }
+  return remoteMod;
+}
+function osWindow() {
+  const remote = remoteApi();
+  try { return remote ? remote.getCurrentWindow() : null; } catch { return null; }
+}
+function cursorPoint() {
+  const remote = remoteApi();
+  try { return remote ? remote.screen.getCursorScreenPoint() : null; } catch { return null; }
+}
+
+const SCALE_MIN = 0.48;
+const SCALE_MAX = 1.55;
+let scale = 0.7;
+const bubble = $('#bubble');
+const panel = $('#panel');
+const speech = $('#speech');
+const stage = $('#stage');
+const context = $('#context');
+let data = null;
+let open = false;
+let mode = 'menu';
+let draft = null;
+let lastSaved = '';
+let speechKind = 'status';
+let model = null;
+let app = null;
+let dragging = null;
+let resizing = null;
+let findTimer = null;
+let pollTimer = null;
+let agentBusy = false;
+const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const moods = { menu: '星星眼', task: '呆', calendar: '⬅wink', diary: '腮红', dream: '爱心眼', idea: '面中腮红', ask: '➡️wink' };
+let cal = null;
+let calLoading = false;
+let calForget = false;
+let calView = 'day';
+let week = null;
+let weekStart = null;
+let weekLoading = false;
+const HOUR = 30;
+const idleFaces = ['腮红', '➡️wink', '⬅wink', '爱心眼', '星星眼', '面中腮红', '旋涡眼', '呆'];
+let idleTimer = null;
+let gaze = { x: 0, y: 0 };
+let gazeQuiet = 0;
+let glance = null;
+let baseScale = 0.1;
+
+function clampScale(n) {
+  return Math.min(SCALE_MAX, Math.max(SCALE_MIN, Math.round(Number(n) * 100) / 100));
+}
+function measureWindow() {
+  const bw = bubble.hidden ? 0 : bubble.offsetWidth;
+  const natural = bubble.hidden ? 0 : bubble.offsetHeight - panel.clientHeight + panel.scrollHeight;
+  const bh = Math.max(0, natural - 8);
+  const cw = context.hidden ? 0 : context.offsetWidth;
+  const ch = context.hidden ? 0 : context.offsetHeight + 6;
+  return {
+    width: Math.max(200, Math.min(720, Math.ceil(Math.max(bw, cw, stage.offsetWidth) + 28))),
+    height: Math.max(170, Math.min(1100, Math.ceil(bh + ch + stage.offsetHeight + 28))),
+  };
+}
+function placeWindow(size, anchor) {
+  if (dragging) return;
+  const planted = anchor && Number.isFinite(anchor.cx) && Number.isFinite(anchor.bottom);
+  const parked = anchor && Number.isFinite(anchor.right) && Number.isFinite(anchor.bottom);
+  const payload = { width: size.width, height: size.height };
+  if (parked) {
+    payload.right = anchor.right;
+    payload.bottom = anchor.bottom;
+  } else if (planted) {
+    payload.cx = anchor.cx;
+    payload.bottom = anchor.bottom;
+  }
+  const win = osWindow();
+  if (!win) {
+    api('layout', payload).catch(() => {});
+    return;
+  }
+  const b = win.getBounds();
+  let x;
+  let y;
+  let width = size.width;
+  let height = size.height;
+  if (parked) {
+    x = Math.round(anchor.right - width);
+    y = Math.round(anchor.bottom - height);
+  } else if (planted) {
+    x = Math.round(anchor.cx - width / 2);
+    y = Math.round(anchor.bottom - height);
+  } else {
+    x = Math.round(b.x + b.width / 2 - width / 2);
+    y = Math.round(b.y + b.height - height);
+  }
+  try {
+    const area = remoteApi().screen.getDisplayMatching(b).workArea;
+    width = Math.min(width, Math.max(180, area.width - 8));
+    height = Math.min(height, Math.max(160, area.height - 8));
+    x = Math.min(Math.max(x, area.x), area.x + area.width - width);
+    y = Math.min(Math.max(y, area.y), area.y + area.height - height);
+  } catch (e) {}
+  if (Math.abs(b.x - x) < 2 && Math.abs(b.y - y) < 2 && Math.abs(b.width - width) < 2 && Math.abs(b.height - height) < 2) return;
+  win.setBounds({ x, y, width, height });
+}
+let fitQueued = false;
+let fitAnchor = null;
+function fitWindow(corner) {
+  if (dragging) return;
+  if (corner) fitAnchor = corner;
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => {
+    fitQueued = false;
+    if (dragging) return;
+    const anchor = fitAnchor;
+    fitAnchor = null;
+    placeWindow(measureWindow(), anchor);
+  });
+}
+function setScale(next, persist) {
+  scale = clampScale(next);
+  document.documentElement.style.setProperty('--pet', String(scale));
+  requestAnimationFrame(() => requestAnimationFrame(() => fitWindow()));
+  if (!persist) return;
+  clearTimeout(setScale.timer);
+  setScale.timer = setTimeout(() => api('scale', { scale }).catch(() => {}), 280);
+}
+window.mycotoApplyScale = (n) => setScale(n, false);
+function say(text, expression, kind = 'status') {
+  if (typeof text === 'string' && text) {
+    speechKind = kind;
+    speech.textContent = text;
+  }
+  if (model && expression) model.expression(expression).catch(() => {});
+}
+function menuLine() {
+  const n = data?.counts?.tasks || 0;
+  const p = data?.counts?.promises || 0;
+  const promised = p ? ` ${p} ${p === 1 ? 'promise' : 'promises'} too.` : '';
+  return n ? `${n} open for ${todayName()}.${promised} What shall we keep?` : (p ? `${p} ${p === 1 ? 'promise' : 'promises'} this week. What shall we keep?` : 'What shall we keep?');
+}
+function showContext(show) {
+  if (Boolean(show) === !context.hidden) return;
+  context.hidden = !show;
+  if (show) {
+    context.innerHTML = '<button data-action="hide">Hide</button><button data-action="park">Corner</button><button data-action="undo">Undo</button>';
+  }
+  fitWindow();
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function todayName() {
+  return data?.week?.day || WEEKDAYS[new Date().getDay()];
+}
+function taskItems() {
+  const items = data?.week?.items || [];
+  const open = items.filter((t) => !t.done);
+  const done = items.filter((t) => t.done);
+  return { shown: [...open, ...done], open: open.length };
+}
+function taskRow(t, i) {
+  const label = clip(t.text.replace(/📅\s*\d{4}-\d{2}-\d{2}/, '').trim(), 90);
+  return `<label class="task${t.done ? ' done' : ''}"><input type="checkbox" data-index="${i}" aria-label="${t.done ? 'Mark not done' : 'Complete task'}"${t.done ? ' checked' : ''}><span class="task-body"><p>${esc(label)}</p></span></label>`;
+}
+function emptyTasks() {
+  const week = data?.week;
+  if (week?.missing) return '<div class="empty">I could not find Tasks/Weekly Tasks.</div>';
+  if (week?.noColumn) return `<div class="empty">Weekly Tasks has no ${esc(todayName())} column.</div>`;
+  return `<div class="empty">Nothing planned for ${esc(todayName())}. A nice quiet.</div>`;
+}
+// Promises: tiny hobby steps from the desktop Mycoto (Tasks/Promises.md). Shown apart from plain tasks.
+function promiseItems() {
+  const items = data?.promises || [];
+  return [...items.filter((t) => !t.done), ...items.filter((t) => t.done)];
+}
+function promiseLabel(t) {
+  return clip(t.text.replace(/[⏳✅📅]\s*\d{4}-\d{2}-\d{2}/g, '').replace(/🆔\s*\S+/g, '').replace(/(^|\s)#promise\b/g, ' ').replace(/\s+/g, ' ').trim(), 90);
+}
+// Today shows today's promises (and missed ones, marked late); Week groups them by day.
+let promiseView = 'day';
+const promiseDay = (t) => t.text.match(/⏳\s*(\d{4}-\d{2}-\d{2})/)?.[1] || '';
+function dayLabel(ymd, today) {
+  if (!ymd) return 'Anytime';
+  if (ymd === today) return 'Today';
+  const d = ymdDate(ymd), t = ymdDate(today);
+  const diff = Math.round((d - t) / 864e5);
+  if (diff === 1) return 'Tomorrow';
+  const name = WEEKDAYS[d.getDay()].slice(0, 3);
+  return diff < 0 ? `Late · was ${name}` : `${name} ${d.getDate()}`;
+}
+function promiseRow(t, i, late) {
+  const tag = late && !t.done ? '<span class="late">late</span>' : '';
+  return `<label class="task promise${t.done ? ' done' : ''}"><input type="checkbox" data-promise="${i}" aria-label="${t.done ? 'Mark not kept' : 'Promise kept'}"${t.done ? ' checked' : ''}><span class="task-body"><p>${tag}${esc(promiseLabel(t))}</p></span></label>`;
+}
+function promiseSection() {
+  const all = promiseItems();
+  if (!all.length) return '';
+  const today = localDay();
+  const rows = all.map((t, i) => ({ t, i, d: promiseDay(t) }));
+  const seg = `<span class="seg"><button type="button" data-action="promise-view" data-view="day" class="${promiseView === 'day' ? 'on' : ''}">Today</button><button type="button" data-action="promise-view" data-view="week" class="${promiseView === 'week' ? 'on' : ''}">Week</button></span>`;
+  if (promiseView === 'day') {
+    const shown = rows.filter((r) => (r.t.done ? true : !r.d || r.d <= today));
+    const later = rows.filter((r) => !r.t.done && r.d > today).length;
+    const open = shown.filter((r) => !r.t.done).length;
+    const body = shown.length
+      ? shown.map((r) => promiseRow(r.t, r.i, r.d && r.d < today)).join('')
+      : '<div class="empty">No promises today.</div>';
+    const more = later ? `<button type="button" class="more" data-action="promise-view" data-view="week">${later} later this week ›</button>` : '';
+    return `<div class="list-head">🐾 Promises · ${open} today${seg}</div>${body}${more}`;
+  }
+  const groups = new Map();
+  for (const r of [...rows].sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'))) {
+    const key = r.d && r.d < today && !r.t.done ? 'late' : r.d;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const body = [...groups.entries()].map(([key, list]) => {
+    const label = key === 'late' ? 'Late' : dayLabel(key, today);
+    return `<div class="day-head">${esc(label)}</div>${list.map((r) => promiseRow(r.t, r.i, key === 'late')).join('')}`;
+  }).join('');
+  return `<div class="list-head">🐾 Promises · this week${seg}</div>${body}`;
+}
+function taskList() {
+  const { shown } = taskItems();
+  const tasks = shown.length ? shown.map(taskRow).join('') : emptyTasks();
+  return (data?.promises?.length ? `<div class="list-head">Tasks</div>` : '') + tasks + promiseSection();
+}
+function taskHtml() {
+  const { open } = taskItems();
+  const day = todayName();
+  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow">${esc(day)} · ${open} open</span><button class="quiet" data-action="open" data-path="Tasks/Weekly Tasks.md" type="button">Week</button></div><div class="list" id="taskList">${taskList()}</div><textarea id="body" rows="2" placeholder="Add to ${esc(day)}…"></textarea><div id="preview" hidden></div><div class="row"><button class="quiet" data-action="menu" type="button">Close</button><button class="primary" id="commit" data-action="preview" type="button">Preview</button></div>`;
+}
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function calendarRow(e, now) {
+  const past = !e.allDay && e.end <= now;
+  const live = !e.allDay && e.start <= now && now < e.end;
+  const when = e.allDay ? 'All day' : `${e.startsBefore ? '…' : clock(e.start)}<small>${e.endsAfter ? 'past midnight' : clock(e.end)}</small>`;
+  const where = e.location ? `<small>${esc(clip(e.location.split('\n')[0], 60))}</small>` : '';
+  return `<div class="event${past ? ' past' : ''}${live ? ' now' : ''}"><span class="when">${when}</span><span class="what"><p>${esc(clip(e.title, 90))}</p>${where}</span></div>`;
+}
+function calendarList() {
+  if (!cal) return `<div class="empty">${calLoading ? 'Looking at your day…' : 'Opening your calendar…'}</div>`;
+  const now = Date.now();
+  const rows = cal.events.length ? cal.events.map((e) => calendarRow(e, now)).join('') : '<div class="empty">Nothing on the calendar today. All yours.</div>';
+  const errs = (cal.errors || []).map((m) => `<div class="empty warn">${esc(m)}</div>`).join('');
+  return errs + rows;
+}
+function calendarSetup() {
+  return `<div class="empty setup">Link a Google Calendar once: <b>Google Calendar → Settings → your calendar → Integrate calendar</b>, then copy the <b>Secret address in iCal format</b>. I only read it — titles, times, and places, nothing else.</div><input id="calLink" type="password" placeholder="Paste the iCal link" autocomplete="off" spellcheck="false" aria-label="Calendar iCal link"><div class="row"><button class="quiet" data-action="menu" type="button">Close</button><button class="primary" data-action="cal-add" type="button">Link calendar</button></div>`;
+}
+function calendarHead() {
+  const n = cal?.events?.length || 0;
+  return `${todayName()}${cal?.configured ? ` · ${n} ${n === 1 ? 'event' : 'events'}` : ''}`;
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ymdDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function weekLabel(w) {
+  const a = ymdDate(w.days[0].date);
+  const b = ymdDate(w.days[6].date);
+  if (a.getMonth() === b.getMonth()) return `${MON[a.getMonth()]} ${a.getDate()} – ${b.getDate()}, ${b.getFullYear()}`;
+  return `${MON[a.getMonth()]} ${a.getDate()} – ${MON[b.getMonth()]} ${b.getDate()}, ${b.getFullYear()}`;
+}
+function layoutDay(events, dayStart) {
+  const ds = new Date(dayStart);
+  const dayEnd = new Date(ds.getFullYear(), ds.getMonth(), ds.getDate() + 1).getTime();
+  const timed = events.filter((e) => !e.allDay).map((e) => {
+    const s = Math.max(e.start, dayStart);
+    return { e, s, f: Math.max(Math.min(e.end, dayEnd), s + 20 * 60000) };
+  }).sort((a, b) => a.s - b.s || b.f - a.f);
+  const out = [];
+  let cluster = [];
+  let lanes = [];
+  let clusterEnd = -Infinity;
+  const flush = () => { for (const item of cluster) item.lanes = lanes.length; out.push(...cluster); cluster = []; lanes = []; };
+  for (const item of timed) {
+    if (item.s >= clusterEnd) { flush(); clusterEnd = -Infinity; }
+    let lane = lanes.findIndex((end) => end <= item.s);
+    if (lane < 0) { lane = lanes.length; lanes.push(0); }
+    lanes[lane] = item.f;
+    item.lane = lane;
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.f);
+  }
+  flush();
+  return out;
+}
+const hoursInto = (ms, dayStart) => {
+  const d = new Date(ms);
+  const base = new Date(dayStart);
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - base) / 864e5);
+  return days * 24 + d.getHours() + d.getMinutes() / 60;
+};
+function weekGrid() {
+  if (!week) return `<div class="empty">${weekLoading ? 'Laying out your week…' : 'Opening your week…'}</div>`;
+  const now = Date.now();
+  const head = week.days.map((d) => {
+    const date = ymdDate(d.date);
+    return `<span class="wk-day${d.date === week.today ? ' today' : ''}">${WEEKDAYS[date.getDay()].slice(0, 3)}<b>${date.getDate()}</b></span>`;
+  }).join('');
+  const hasAllDay = week.days.some((d) => d.events.some((e) => e.allDay));
+  const allDay = week.days.map((d) => `<span class="wk-cell">${d.events.filter((e) => e.allDay).map((e) => `<i class="wk-chip" title="${esc(e.title)}">${esc(clip(e.title, 24))}</i>`).join('')}</span>`).join('');
+  const hours = Array.from({ length: 24 }, (_, h) => `<span style="top:${h * HOUR}px">${h ? new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }) : ''}</span>`).join('');
+  const cols = week.days.map((d) => {
+    const dayStart = ymdDate(d.date).getTime();
+    const blocks = layoutDay(d.events, dayStart).map(({ e, s, f, lane, lanes }) => {
+      const top = hoursInto(s, dayStart) * HOUR;
+      const height = Math.max(16, Math.min(24 * HOUR - top, (hoursInto(f, dayStart) - hoursInto(s, dayStart)) * HOUR) - 2);
+      const tip = `${e.startsBefore ? '…' : clock(e.start)} – ${e.endsAfter ? '…' : clock(e.end)} · ${e.title}${e.location ? ' · ' + e.location.split('\n')[0] : ''}`;
+      const cls = `wk-ev${e.end <= now ? ' past' : ''}${e.start <= now && now < e.end ? ' now' : ''}${height < 30 ? ' short' : ''}`;
+      return `<div class="${cls}" style="top:${top}px;height:${height}px;left:calc(${(lane / lanes) * 100}% + 1px);width:calc(${100 / lanes}% - 3px)" title="${esc(tip)}"><b>${esc(e.title)}</b><small>${esc(clock(s))}</small></div>`;
+    }).join('');
+    const line = d.date === week.today ? `<div class="wk-now" style="top:${hoursInto(now, dayStart) * HOUR}px"></div>` : '';
+    return `<div class="wk-col${d.date === week.today ? ' today' : ''}">${blocks}${line}</div>`;
+  }).join('');
+  const errs = (week.errors || []).map((m) => `<div class="empty warn">${esc(m)}</div>`).join('');
+  return `${errs}<div class="wk"><div class="wk-row wk-head"><span></span>${head}</div>${hasAllDay ? `<div class="wk-row wk-allday"><span class="wk-label">all-day</span>${allDay}</div>` : ''}<div class="wk-body" id="wkBody"><div class="wk-inner" style="height:${24 * HOUR}px"><div class="wk-hours">${hours}</div>${cols}</div></div></div>`;
+}
+function weekHtml() {
+  const label = week ? weekLabel(week) : 'This week';
+  const thisWeek = week && week.days.some((d) => d.date === week.today);
+  return `<div class="bar"><button class="back" data-action="cal-day" type="button" title="Back to today">‹</button><span class="grow" id="calHead">${esc(label)}</span><button class="quiet" data-action="wk-prev" type="button" aria-label="Previous week">‹</button><button class="quiet" data-action="wk-today" type="button"${thisWeek ? ' disabled' : ''}>Today</button><button class="quiet" data-action="wk-next" type="button" aria-label="Next week">›</button><button class="quiet" data-action="cal-refresh" type="button">Refresh</button></div>${weekGrid()}`;
+}
+function weekLine() {
+  if (!week) return 'Here is your week.';
+  const n = week.days.reduce((s, d) => s + d.events.length, 0);
+  if (!n) return 'An open week.';
+  const busiest = week.days.reduce((a, d) => (d.events.length > a.events.length ? d : a), week.days[0]);
+  return `${n} ${n === 1 ? 'event' : 'events'} this week.${busiest.events.length > 2 ? ` ${WEEKDAYS[ymdDate(busiest.date).getDay()]} is the full one.` : ''}`;
+}
+function scrollWeek(keep) {
+  const body = $('#wkBody');
+  if (!body || !week) return;
+  if (keep != null) { body.scrollTop = keep; return; }
+  const today = week.days.find((d) => d.date === week.today);
+  let hour = 7.5;
+  if (today) hour = Math.max(0, new Date().getHours() + new Date().getMinutes() / 60 - 1.5);
+  else {
+    const first = week.days.flatMap((d) => d.events.filter((e) => !e.allDay && !e.startsBefore).map((e) => new Date(e.start).getHours())).sort((a, b) => a - b)[0];
+    if (first != null) hour = Math.max(0, first - 0.5);
+  }
+  body.scrollTop = Math.round(hour * HOUR);
+}
+async function loadWeek(start, force) {
+  if (weekLoading) return;
+  weekLoading = true;
+  const sameWeek = !!(week && start === weekStart);
+  const keep = sameWeek ? $('#wkBody')?.scrollTop : null;
+  if (!sameWeek) { week = null; if (open && mode === 'calendar' && calView === 'week') render(); }
+  try {
+    const result = await api('calendar-week', { start, force: !!force });
+    week = result;
+    weekStart = result.start;
+    if (open && mode === 'calendar' && calView === 'week') {
+      render();
+      scrollWeek(keep);
+      if (!sameWeek || force) say(weekLine(), moods.calendar, 'status');
+    }
+  } catch (err) { report(err); }
+  finally { weekLoading = false; }
+}
+function calendarHtml() {
+  if (calView === 'week' && cal?.configured) return weekHtml();
+  const head = `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow" id="calHead">${esc(calendarHead())}</span>${cal?.configured ? '<button class="quiet" data-action="cal-week" type="button">Week</button><button class="quiet" data-action="cal-refresh" type="button">Refresh</button>' : ''}</div>`;
+  if (cal && !cal.configured) return head + calendarSetup();
+  const linked = cal?.configured ? `<div class="cal-foot"><span>${cal.calendars} linked</span><button class="quiet" data-action="cal-more" type="button">Add another</button><button class="quiet" data-action="cal-forget" type="button">${calForget ? 'Really forget?' : 'Forget links'}</button></div><div id="calMore" hidden><input id="calLink" type="password" placeholder="Paste another iCal link" autocomplete="off" spellcheck="false" aria-label="Calendar iCal link"><div class="row"><button class="primary" data-action="cal-add" type="button">Link calendar</button></div></div>` : '';
+  return `${head}<div class="list" id="calList">${calendarList()}</div>${linked}`;
+}
+function calendarLine() {
+  if (!cal?.configured) return 'Shall we link your calendar?';
+  const now = Date.now();
+  const next = cal.events.find((e) => !e.allDay && e.start > now);
+  const live = cal.events.find((e) => !e.allDay && e.start <= now && now < e.end);
+  if (live) return `Now: ${clip(live.title, 40)}.`;
+  if (next) return `Next up at ${clock(next.start)}: ${clip(next.title, 36)}.`;
+  return cal.events.length ? 'That is everything for today.' : 'A clear day.';
+}
+async function loadCalendar(force) {
+  if (calLoading) return;
+  calLoading = true;
+  try {
+    cal = await api('calendar', { force: !!force });
+    if (open && mode === 'calendar') {
+      render();
+      say(calendarLine(), moods.calendar, 'status');
+    } else if (open && mode === 'menu') {
+      const hint = bubble.querySelector('[data-action="calendar"] small');
+      if (hint) hint.textContent = menuCalendarHint();
+    }
+  } catch (err) { report(err); }
+  finally { calLoading = false; }
+}
+async function addCalendar() {
+  const field = $('#calLink');
+  const link = field?.value.trim();
+  if (!link) { say('Paste the iCal link first.', '呆', 'reaction'); return; }
+  const btn = bubble.querySelector('[data-action="cal-add"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  try {
+    cal = await api('calendar-add', { link });
+    field.value = '';
+    render();
+    say(`Linked. Kept in ${cal.storedIn}.`, '星星眼', 'reaction');
+  } catch (err) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Link calendar'; }
+    report(err);
   }
 }
-async function refresh(){try{data=await api('snapshot');$('#connection').textContent=data.vault;$('#dateLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).toUpperCase();if(tab!=='ask')render();}catch(e){report(e);$('#connection').textContent='Connection needs attention';}}
-async function pollAgent(){if(tab!=='ask'||polling)return;polling=true;try{const s=await api('agent-status');if(tab!=='ask')return;$('#agentState').textContent=`${s.backend||'Copilot'} · ${s.status}${s.available?'':' · open Copilot to connect'}`;$('#agentAttention').hidden=!s.needsAttention;const wasBusy=agentBusy;agentBusy=['running','starting','awaiting_permission'].includes(s.status);$('#sendAgent').disabled=agentBusy;$('#stopAgent').disabled=!agentBusy;const html=s.messages.map(m=>`<div class="message ${m.sender==='user'?'user':''}"><small>${m.sender==='user'?'You':'Copilot'}</small>${esc(m.text||'Thinking…')}</div>`).join('');if($('#messages').innerHTML!==html)$('#messages').innerHTML=html;if(s.error)$('#agentState').textContent=s.error;if(wasBusy&&!agentBusy)react('星星眼','There’s something here for you.');if(s.needsAttention)react('流汗','Your agent has a question. Open Copilot to answer.');}catch(e){if($('#agentState'))$('#agentState').textContent=e.message;}finally{polling=false;}}
-setInterval(()=>{if(!document.hidden&&tab==='ask')pollAgent();},1600);
-async function readNote(path){try{const n=await api('read',{path});notePath=path;$('#noteTitle').textContent=path.split('/').pop().replace(/\.md$/,'');$('#noteText').textContent=n.text;$('#noteDialog').showModal();}catch(e){report(e);}}
-$('#closeNote').onclick=()=>$('#noteDialog').close();$('#openNote').onclick=()=>api('open',{path:notePath}).catch(report);
-function capture(kind){const form=$('#captureForm');form.reset();form.elements.kind.value=kind;form.elements.date.value=localDay();previewId=null;$('#previewArea').hidden=true;$('#saveButton').hidden=true;$('#previewButton').hidden=false;kindChanged();$('#captureDialog').showModal();form.elements.body.focus();react(kind==='dream'?'爱心眼':'腮红',kind==='dream'?'I’m listening. Keep every strange detail.':'Let’s give this thought a home.');}
-function kindChanged(){$('#titleRow').hidden=$('#kind').value==='task';$('#dueRow').hidden=$('#kind').value!=='task';}
-$('#kind').onchange=kindChanged;$('#cancelCapture').onclick=()=>$('#captureDialog').close();
-$('#captureForm').oninput=()=>{previewId=null;$('#saveButton').hidden=true;$('#previewButton').hidden=false;$('#previewArea').hidden=true;};
-$('#captureForm').onsubmit=async e=>{e.preventDefault();try{const f=e.target.elements;const p=await api('preview',{kind:f.kind.value,title:f.title.value,body:f.body.value,date:f.date.value,due:f.due.checked});previewId=p.id;$('#destination').textContent=p.path;$('#previewText').textContent=p.content;$('#previewArea').hidden=false;$('#saveButton').hidden=false;$('#previewButton').hidden=true;}catch(e){report(e);}};
-$('#saveButton').onclick=async()=>{if(!previewId)return;const b=$('#saveButton');b.disabled=true;try{const result=await api('save',{id:previewId});$('#captureDialog').close();toast('Saved · '+result.path);react('星星眼','Safe in your second brain.');await refresh();}catch(e){report(e);}finally{b.disabled=false;}};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;react(...moods[tab]);render();});
-$('#refresh').onclick=refresh;$('#undo').onclick=()=>api('undo').then(()=>{toast('Last change undone.');refresh();}).catch(report);
-$('#pet').onclick=()=>react('爱心眼','A little affection goes a long way. ♡');
-const expressions=['➡️wink','⬅wink','腮红','星星眼','爱心眼','呆','旋涡眼','一键清除'];let expressionIndex=0;
-$('#expression').onclick=()=>react(expressions[expressionIndex++%expressions.length]);
-$('#motion').onclick=()=>{moving=!moving;$('#motion').setAttribute('aria-pressed',String(moving));};
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();tab='home';render();$('#search')?.focus();}if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&tab==='ask')$('#askForm')?.requestSubmit();});
-async function initModel(){
- try{
-  const stage=$('#stage');app=new PIXI.Application({view:$('#avatar'),resizeTo:stage,backgroundAlpha:0,antialias:true,resolution:Math.min(devicePixelRatio,2),autoDensity:true});
-  model=await PIXI.live2d.Live2DModel.from('model/mycoto.model3.json',{autoInteract:false});app.stage.addChild(model);model.anchor.set(.5,.5);const natural={w:model.width,h:model.height};let offset={x:0,y:0},drag=null;
-  function fit(){const w=stage.clientWidth,h=stage.clientHeight;model.scale.set(Math.min(w*.98/natural.w,h*.96/natural.h));model.x=w/2+offset.x;model.y=h/2+offset.y;}
-  new ResizeObserver(fit).observe(stage);fit();$('#modelFallback').hidden=true;
-  stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y};stage.setPointerCapture(e.pointerId);});
-  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();if(drag){offset.x=Math.max(-r.width*.25,Math.min(r.width*.25,drag.ox+e.clientX-drag.x));offset.y=Math.max(-r.height*.2,Math.min(r.height*.2,drag.oy+e.clientY-drag.y));fit();}else if(moving)model.focus(e.clientX-r.left,e.clientY-r.top);});
-  stage.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){react('➡️wink','Tasks, dreams, ideas—where shall we go?');tab='home';render();}drag=null;});stage.addEventListener('pointercancel',()=>drag=null);
-  stage.addEventListener('dblclick',()=>{offset={x:0,y:0};fit();});
-  let t=0;app.ticker.add(delta=>{if(!moving)return;t+=delta*.018;model.rotation=Math.sin(t*.5)*.012;});
-  document.addEventListener('visibilitychange',()=>document.hidden?app.stop():app.start());react(...moods.home);
- }catch(e){$('#modelFallback').textContent='Character could not load. Your vault tools still work.';console.error('Mycoto model:',e);}
+function diaryHtml() {
+  const today = data?.diary;
+  const openToday = today?.exists ? `<button class="card" type="button" data-action="open" data-path="${esc(today.path)}"><span><strong>Open today’s diary</strong><small>${esc(today.path.replace(/\.md$/, ''))}</small></span></button>` : '';
+  const saved = lastSaved ? `<button class="card" type="button" data-action="open" data-path="${esc(lastSaved)}"><span><strong>Open what I just saved</strong></span></button>` : '';
+  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow">Diary${today?.exists ? ' · adding to today' : ''}</span></div><textarea id="body" rows="5" placeholder="How was today? What happened?"></textarea><input id="mood" type="text" placeholder="Mood (optional)" autocomplete="off"><input id="date" type="date" value="${localDay()}"><div id="preview" hidden></div><div class="row"><button class="quiet" data-action="menu" type="button">Close</button><button class="primary" id="commit" data-action="preview" type="button">Preview</button></div>${saved || openToday}`;
 }
-$('#content').innerHTML='<div class="loading">Opening your little corner of the universe…</div>';refresh();initModel();
+function noteHtml(kind) {
+  const recent = (kind === 'dream' ? data?.dreams : data?.creative) || [];
+  const cards = recent.slice(0, 3).map((n) => `<button class="card" type="button" data-action="open" data-path="${esc(n.path)}"><span><strong>${esc(n.title)}</strong><small>${esc(n.path.replace(/\.md$/, ''))}</small></span></button>`).join('');
+  const saved = lastSaved ? `<button class="card" type="button" data-action="open" data-path="${esc(lastSaved)}"><span><strong>Open what I just saved</strong></span></button>` : '';
+  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow">${kind === 'dream' ? 'Dream' : 'Idea'}</span></div><textarea id="body" rows="4" placeholder="${kind === 'dream' ? 'What happened in the dream?' : 'The thought, in your own words.'}"></textarea><input id="date" type="date" value="${localDay()}"><div id="preview" hidden></div><div class="row"><button class="quiet" data-action="menu" type="button">Close</button><button class="primary" id="commit" data-action="preview" type="button">Preview</button></div>${saved}${cards}`;
+}
+function askHtml() {
+  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow" id="agentState">Connecting…</span><button class="quiet" data-action="copilot" type="button">Copilot</button></div><div id="attention" class="empty" hidden>Your agent needs a decision in Copilot.</div><div class="messages" id="messages"></div><textarea id="askText" rows="2" placeholder="What should I work on? Or ask your vault."></textarea><div class="row"><button class="quiet" id="stopAgent" data-action="stop" type="button" disabled>Stop</button><button class="primary" id="sendAgent" data-action="send" type="button">Ask</button></div>`;
+}
+function menuCalendarHint() {
+  if (!cal?.configured) return 'Today’s schedule';
+  const now = Date.now();
+  const next = cal.events.find((e) => !e.allDay && e.end > now);
+  if (next) return next.start <= now ? `Now: ${clip(next.title, 18)}` : `Next ${clock(next.start)}`;
+  return cal.events.length ? 'Done for today' : 'A clear day';
+}
+function menuHtml() {
+  return `<div class="actions"><button type="button" data-action="task"><b>Tasks</b><small>${esc(todayName())}’s plan</small></button><button type="button" data-action="calendar"><b>Calendar</b><small>${esc(menuCalendarHint())}</small></button><button type="button" data-action="diary"><b>Diary</b><small>Write today down</small></button><button type="button" data-action="dream"><b>Dream</b><small>Before it fades</small></button><button type="button" data-action="idea"><b>Idea</b><small>Hold this thought</small></button><button type="button" data-action="ask"><b>Ask</b><small>Talk to your vault</small></button></div><input id="find" type="search" placeholder="Find a note…" autocomplete="off" aria-label="Find a note"><div id="found"></div>`;
+}
+function render() {
+  draft = null;
+  if (mode === 'menu') panel.innerHTML = menuHtml();
+  else if (mode === 'task') panel.innerHTML = taskHtml();
+  else if (mode === 'calendar') panel.innerHTML = calendarHtml();
+  else if (mode === 'diary') panel.innerHTML = diaryHtml();
+  else if (mode === 'dream' || mode === 'idea') panel.innerHTML = noteHtml(mode);
+  else if (mode === 'ask') panel.innerHTML = askHtml();
+  syncChrome();
+  const body = $('#body');
+  if (body) body.focus({ preventScroll: true });
+  if (mode === 'ask') $('#askText')?.focus({ preventScroll: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => fitWindow()));
+}
+
+function syncChrome() {
+  document.body.classList.toggle('is-open', open);
+  document.body.classList.toggle('cal-week', open && mode === 'calendar' && calView === 'week' && !!cal?.configured);
+}
+function openBubble(next) {
+  open = true;
+  mode = next || 'menu';
+  clearTimeout(idleTimer);
+  glance = null;
+  context.hidden = true;
+  bubble.hidden = false;
+  syncChrome();
+  calForget = false;
+  calView = 'day';
+  const lines = { menu: menuLine(), task: `Here is ${todayName()}.`, calendar: cal ? calendarLine() : 'Let me look at your day.', diary: 'Tell me about today.', dream: 'Tell me before it fades.', idea: 'I will hold onto this.', ask: 'I am listening.' };
+  say(lines[mode] || menuLine(), moods[mode] || '星星眼', 'status');
+  render();
+  api('float').catch(() => {});
+  if (!data || staleDay() || Date.now() - dataAt > 30000) refresh().catch(report);
+  if (mode === 'ask') pollAgent();
+  if (mode === 'calendar' || (mode === 'menu' && cal?.configured !== false)) loadCalendar(false);
+}
+function closeBubble() {
+  open = false;
+  mode = 'menu';
+  bubble.hidden = true;
+  context.hidden = true;
+  syncChrome();
+  fitWindow();
+  if (model) model.expression('腮红').catch(() => {});
+  scheduleIdle();
+  osWindow()?.blur();
+}
+function toggleBubble() {
+  if (open) closeBubble();
+  else openBubble('menu');
+}
+
+function report(err) {
+  if (!open) openBubble('menu');
+  say(err.message || 'Something snagged.', '流汗', 'reaction');
+}
+let dataAt = 0;
+let newDayTimer = null;
+const staleDay = () => !!(data && data.today && data.today !== localDay());
+async function refresh() {
+  const before = data?.today;
+  data = await api('snapshot');
+  dataAt = Date.now();
+  if (before && before !== data.today && open && mode === 'task' && !draft && !$('#body')?.value) {
+    render();
+    say(`Here is ${todayName()}.`, moods.task, 'status');
+    return;
+  }
+  if (mode === 'menu' && speechKind === 'status') speech.textContent = menuLine();
+  if (mode === 'menu') {
+    const hint = bubble.querySelector('[data-action="task"] small');
+    if (hint) hint.textContent = `${todayName()}’s plan`;
+  }
+  if (mode === 'task') {
+    const list = $('#taskList');
+    if (list) list.innerHTML = taskList();
+    const head = list?.parentElement?.querySelector('.bar .grow');
+    if (head) head.textContent = `${todayName()} · ${taskItems().open} open`;
+    fitWindow();
+  }
+  if (mode === 'diary' && !draft && !$('#body')?.value) render();
+}
+function newDay() {
+  if (!staleDay()) return;
+  cal = null;
+  if (week && open && mode === 'calendar' && calView === 'week') loadWeek(null, false);
+  refresh().catch(() => {});
+  if (open && (mode === 'calendar' || mode === 'menu')) loadCalendar(false);
+}
+function scheduleNewDay() {
+  clearTimeout(newDayTimer);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+  newDayTimer = setTimeout(() => { newDay(); scheduleNewDay(); }, midnight - now);
+}
+scheduleNewDay();
+setInterval(newDay, 60000);
+
+function fields() {
+  return {
+    kind: mode,
+    body: $('#body')?.value || '',
+    date: $('#date')?.value || localDay(),
+    mood: $('#mood')?.value || '',
+    due: !!$('#due')?.checked,
+    title: '',
+  };
+}
+async function previewCapture() {
+  const entered = fields();
+  if (!entered.body.trim()) { say('Write a little first.', '呆', 'reaction'); return; }
+  draft = await api('preview', entered);
+  const box = $('#preview');
+  box.hidden = false;
+  box.textContent = draft.path + '\n\n' + draft.content;
+  const btn = $('#commit');
+  btn.textContent = 'Save';
+  btn.dataset.action = 'save';
+  say('Here is where it will live.', '呆', 'status');
+}
+async function saveCapture() {
+  if (!draft) return previewCapture();
+  const btn = $('#commit');
+  btn.disabled = true;
+  try {
+    const result = await api('save', { id: draft.id });
+    lastSaved = result.path;
+    draft = null;
+    say(mode === 'diary' ? 'Written in your diary.' : mode === 'task' ? `Added to ${todayName()}.` : 'Tucked away.', mode === 'dream' || mode === 'diary' ? '爱心眼' : '星星眼', 'reaction');
+    await refresh();
+    render();
+  } catch (err) {
+    report(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function pollAgent() {
+  if (!open || mode !== 'ask') return;
+  try {
+    const s = await api('agent-status');
+    if (!open || mode !== 'ask') return;
+    const state = $('#agentState');
+    if (state) state.textContent = s.available ? s.status : 'Open Copilot once to connect';
+    const attention = $('#attention');
+    if (attention) attention.hidden = !s.needsAttention;
+    agentBusy = ['running', 'starting', 'awaiting_permission'].includes(s.status);
+    const send = $('#sendAgent');
+    const stop = $('#stopAgent');
+    if (send) send.disabled = agentBusy;
+    if (stop) stop.disabled = !agentBusy;
+    const html = (s.messages || []).slice(-6).map((m) => `<p class="msg"><b>${m.sender === 'user' ? 'You' : 'Copilot'}</b>${esc(m.text || 'Thinking…')}</p>`).join('');
+    const box = $('#messages');
+    if (box && box.innerHTML !== html) { box.innerHTML = html || '<div class="empty">Ask in ordinary language.</div>'; box.scrollTop = box.scrollHeight; }
+    if (s.needsAttention) say('Your agent has a question. Open Copilot to answer.', '流汗', 'reaction');
+    else if (s.error) say(s.error, '流汗', 'reaction');
+  } catch (err) {
+    const state = $('#agentState');
+    if (state) state.textContent = err.message;
+  }
+}
+pollTimer = setInterval(() => { if (open && mode === 'ask' && !document.hidden) pollAgent(); }, 1600);
+setInterval(() => {
+  if (!open || mode !== 'calendar' || !cal?.configured) return;
+  if (bubble.contains(document.activeElement) && document.activeElement.matches('input')) return;
+  if (calView === 'week') loadWeek(weekStart, false);
+  else loadCalendar(false);
+}, 60000);
+
+async function onClick(e) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn || btn.disabled) return;
+  const action = btn.dataset.action;
+  try {
+    if (action === 'menu') { lastSaved = ''; openBubble('menu'); return; }
+    if (['task', 'calendar', 'diary', 'dream', 'idea', 'ask'].includes(action)) { lastSaved = ''; openBubble(action); return; }
+    if (action === 'promise-view') {
+      e.preventDefault();
+      promiseView = btn.dataset.view === 'week' ? 'week' : 'day';
+      const list = $('#taskList');
+      if (list) list.innerHTML = taskList();
+      fitWindow();
+      return;
+    }
+    if (action === 'cal-refresh') {
+      say('Checking again…', '呆', 'status');
+      if (calView === 'week') return await loadWeek(weekStart, true);
+      return await loadCalendar(true);
+    }
+    if (action === 'cal-week') { calView = 'week'; render(); if (week && week.days.some((d) => d.date === localDay())) { scrollWeek(); say(weekLine(), moods.calendar, 'status'); } else loadWeek(null, false); return; }
+    if (action === 'cal-day') { calView = 'day'; render(); say(calendarLine(), moods.calendar, 'status'); return; }
+    if (action === 'wk-prev') return await loadWeek(week?.prev, false);
+    if (action === 'wk-next') return await loadWeek(week?.next, false);
+    if (action === 'wk-today') return await loadWeek(null, false);
+    if (action === 'cal-add') return await addCalendar();
+    if (action === 'cal-more') { const more = $('#calMore'); if (more) { more.hidden = !more.hidden; if (!more.hidden) $('#calLink')?.focus({ preventScroll: true }); fitWindow(); } return; }
+    if (action === 'cal-forget') {
+      if (!calForget) { calForget = true; btn.textContent = 'Really forget?'; return; }
+      calForget = false;
+      cal = await api('calendar-clear');
+      render();
+      say('Forgotten. Link it again any time.', '呆', 'reaction');
+      return;
+    }
+    if (action === 'preview') return await previewCapture();
+    if (action === 'save') return await saveCapture();
+    if (action === 'open') return await api('open', { path: btn.dataset.path });
+    if (action === 'hide') { closeBubble(); showContext(false); await api('hide'); return; }
+    if (action === 'park') return park();
+    if (action === 'undo') { await api('undo'); say('Undone.', '星星眼', 'reaction'); await refresh(); if (mode === 'task') render(); return; }
+    if (action === 'copilot') { await api('copilot-open'); return; }
+    if (action === 'stop') { await api('agent-stop'); return pollAgent(); }
+    if (action === 'send') return sendAsk();
+  } catch (err) { report(err); }
+}
+bubble.addEventListener('click', onClick);
+context.addEventListener('click', onClick);
+bubble.addEventListener('input', (e) => {
+  if (e.target.id === 'find') {
+    const q = e.target.value;
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => search(q), 220);
+    return;
+  }
+  if (e.target.matches('textarea, input')) {
+    draft = null;
+    const btn = $('#commit');
+    const box = $('#preview');
+    if (btn) { btn.textContent = 'Preview'; btn.dataset.action = 'preview'; }
+    if (box) box.hidden = true;
+  }
+});
+bubble.addEventListener('change', async (e) => {
+  if (e.target.id === 'due') { const date = $('#date'); if (date) date.hidden = !e.target.checked; return; }
+  const pbox = e.target.closest('[data-promise]');
+  if (pbox) {
+    const promise = promiseItems()[Number(pbox.dataset.promise)];
+    if (!promise) return;
+    pbox.disabled = true;
+    try {
+      await api('toggle', promise);
+      say(promise.done ? 'Back on the board.' : 'Promise kept. The desk Mycoto will hear about this.', promise.done ? '呆' : '爱心眼', 'reaction');
+      await refresh();
+    } catch (err) {
+      pbox.checked = promise.done;
+      pbox.disabled = false;
+      report(err);
+    }
+    return;
+  }
+  const box = e.target.closest('[data-index]');
+  if (!box) return;
+  const { shown } = taskItems();
+  const task = shown[Number(box.dataset.index)];
+  if (!task) return;
+  box.disabled = true;
+  try {
+    await api('toggle', task);
+    say(task.done ? 'Back on the list.' : 'A little lighter.', task.done ? '呆' : '星星眼', 'reaction');
+    await refresh();
+  } catch (err) {
+    box.checked = task.done;
+    box.disabled = false;
+    report(err);
+  }
+});
+bubble.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && mode === 'ask') { e.preventDefault(); sendAsk(); }
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'askText') { e.preventDefault(); sendAsk(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) closeBubble(); });
+
+async function search(q) {
+  const found = $('#found');
+  if (!found) return;
+  if (!q.trim()) { found.innerHTML = ''; return; }
+  try {
+    const result = await api('snapshot', { query: q });
+    if ($('#find')?.value !== q) return;
+    data = result;
+    const cards = result.results.slice(0, 4).map((n) => `<button class="card" type="button" data-action="open" data-path="${esc(n.path)}"><span><strong>${esc(n.title)}</strong><small>${esc(clip(n.excerpt, 80))}</small></span></button>`).join('');
+    found.innerHTML = cards || '<div class="empty">Nothing under that name.</div>';
+  } catch (err) { report(err); }
+}
+async function sendAsk() {
+  const field = $('#askText');
+  const text = field?.value.trim();
+  if (!text || agentBusy) return;
+  const btn = $('#sendAgent');
+  if (btn) btn.disabled = true;
+  try {
+    await api('agent-send', { text });
+    field.value = '';
+    say('Following the thread…', '呆', 'status');
+    await pollAgent();
+  } catch (err) {
+    report(err);
+    if (btn) btn.disabled = false;
+  }
+}
+function park() {
+  showContext(false);
+  setTimeout(() => api('park').catch(report), 60);
+}
+
+let screenGaze = false;
+function clampUnit(n) {
+  return Math.max(-1, Math.min(1, n));
+}
+function setGaze(x, y) {
+  const nx = clampUnit(x);
+  const ny = clampUnit(y);
+  if (Math.hypot(nx - gaze.x, ny - gaze.y) > 0.03) gazeQuiet = performance.now();
+  gaze.x = nx;
+  gaze.y = ny;
+}
+let lastCursor = null;
+let lastBounds = null;
+let localGaze = false;
+function aimAt(x, y, bx, by) {
+  const r = stage.getBoundingClientRect();
+  const cx = bx + r.left + r.width / 2;
+  const cy = by + r.top + r.height * 0.38;
+  setGaze((x - cx) / 280, -(y - cy) / 280);
+}
+function sampleLocalGaze() {
+  const win = osWindow();
+  const c = win && cursorPoint();
+  if (!c) return false;
+  try {
+    const b = win.getBounds();
+    lastCursor = c;
+    lastBounds = b;
+    screenGaze = true;
+    localGaze = true;
+    if (!(dragging && dragging.moved)) aimAt(c.x, c.y, b.x, b.y);
+    return true;
+  } catch { return false; }
+}
+window.mycotoCursor = (x, y, bx, by, bw, bh) => {
+  if (localGaze) return;
+  lastCursor = { x, y };
+  lastBounds = { x: bx, y: by, width: bw, height: bh };
+  screenGaze = true;
+  if (dragging && dragging.moved) return;
+  aimAt(x, y, bx, by);
+};
+function scheduleIdle() {
+  clearTimeout(idleTimer);
+  if (!moving) return;
+  idleTimer = setTimeout(idleBeat, 2800 + Math.random() * 4200);
+}
+function idleBeat() {
+  if (!model || open || dragging || resizing) {
+    scheduleIdle();
+    return;
+  }
+  const face = idleFaces[Math.floor(Math.random() * idleFaces.length)];
+  model.expression(face).catch(() => {});
+  if (performance.now() - gazeQuiet > 1600) {
+    glance = {
+      x: (Math.random() * 1.6 - 0.8),
+      y: (Math.random() * 0.7 - 0.35),
+      until: performance.now() + 1100,
+    };
+  }
+  scheduleIdle();
+}
+
+function bindGrip() {
+  const grip = $('#grip');
+  if (!grip) return;
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const win = osWindow();
+    const b = win && win.getBounds ? win.getBounds() : lastBounds;
+    const c = cursorPoint();
+    resizing = {
+      x: c ? c.x : e.screenX,
+      y: c ? c.y : e.screenY,
+      real: !!c,
+      scale,
+      cx: b && b.width ? b.x + b.width / 2 : null,
+      bottom: b && b.height ? b.y + b.height : null,
+    };
+    grip.setPointerCapture?.(e.pointerId);
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!resizing) return;
+    const c = resizing.real ? cursorPoint() : null;
+    const px = c ? c.x : e.screenX;
+    const py = c ? c.y : e.screenY;
+    const delta = ((px - resizing.x) + (py - resizing.y)) / 2;
+    scale = clampScale(resizing.scale + delta / 160);
+    document.documentElement.style.setProperty('--pet', String(scale));
+    const anchor = Number.isFinite(resizing.cx) ? { cx: resizing.cx, bottom: resizing.bottom } : null;
+    placeWindow(measureWindow(), anchor);
+  });
+  const finish = () => {
+    if (!resizing) return;
+    const anchor = Number.isFinite(resizing.cx) ? { cx: resizing.cx, bottom: resizing.bottom } : null;
+    resizing = null;
+    api('scale', { scale }).catch(() => {});
+    requestAnimationFrame(() => placeWindow(measureWindow(), anchor));
+  };
+  grip.addEventListener('pointerup', (e) => { e.stopPropagation(); finish(); });
+  grip.addEventListener('pointercancel', finish);
+}
+
+function bindCharacter() {
+  let dragFrame = 0;
+  const follow = () => {
+    dragFrame = 0;
+    if (!dragging || !dragging.local) return;
+    const c = cursorPoint();
+    if (c) {
+      const x = Math.round(c.x - dragging.gx);
+      const y = Math.round(c.y - dragging.gy);
+      if (x !== dragging.x || y !== dragging.y) {
+        dragging.x = x;
+        dragging.y = y;
+        try { dragging.win.setPosition(x, y); } catch {}
+      }
+    }
+    dragFrame = requestAnimationFrame(follow);
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest('#grip')) return;
+    dragging = { gx: e.clientX, gy: e.clientY, moved: false };
+    stage.setPointerCapture?.(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!dragging || dragging.moved) return;
+    if (Math.hypot(e.clientX - dragging.gx, e.clientY - dragging.gy) <= 4) return;
+    dragging.moved = true;
+    const win = osWindow();
+    if (win && cursorPoint()) {
+      dragging.local = true;
+      dragging.win = win;
+      follow();
+    } else {
+      api('drag-start', { gx: dragging.gx, gy: dragging.gy }).catch(() => {});
+    }
+  });
+  const booted = Date.now();
+  const endDrag = (e) => {
+    if (e && e.button === 2) return null;
+    const d = dragging;
+    const moved = !!(d && d.moved);
+    dragging = null;
+    if (dragFrame) cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
+    if (moved && !d.local) api('drag-end').catch(() => {});
+    return moved;
+  };
+  stage.addEventListener('lostpointercapture', () => { if (dragging && dragging.moved) endDrag(); });
+  window.addEventListener('pointerup', () => { if (dragging && dragging.moved) endDrag(); });
+  window.addEventListener('blur', () => { if (dragging && dragging.moved) endDrag(); });
+  stage.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    const moved = endDrag(e);
+    if (moved === null || moved) return;
+    if (!context.hidden) { showContext(false); return; }
+    toggleBubble();
+  });
+  stage.addEventListener('pointercancel', () => endDrag());
+  stage.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (Date.now() - booted < 900) return;
+    if (open) closeBubble();
+    showContext(context.hidden);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (screenGaze) return;
+    const r = stage.getBoundingClientRect();
+    const nx = (e.clientX - r.left - r.width / 2) / 150;
+    const ny = (e.clientY - r.top - r.height * 0.38) / 150;
+    setGaze(nx, -ny);
+  });
+}
+
+async function initModel() {
+  try {
+    app = new PIXI.Application({
+      view: $('#avatar'),
+      resizeTo: stage,
+      backgroundAlpha: 0,
+      antialias: true,
+      resolution: Math.min(devicePixelRatio || 1, 2),
+      autoDensity: true,
+    });
+    model = await PIXI.live2d.Live2DModel.from('model/mycoto.model3.json', { autoInteract: false });
+    app.stage.addChild(model);
+    model.anchor.set(0.5, 0.62);
+    const natural = { w: model.width, h: model.height };
+    const fit = () => {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const s = Math.min(w * 0.86 / natural.w, h * 0.86 / natural.h);
+      baseScale = Number.isFinite(s) && s > 0 ? s : 0.1;
+      model.scale.set(baseScale);
+      model.x = w / 2;
+      model.y = h * 0.56;
+    };
+    new ResizeObserver(fit).observe(stage);
+    fit();
+    $('#modelFallback').hidden = true;
+    model.interactive = false;
+    if ('eventMode' in model) model.eventMode = 'none';
+    if (PIXI.live2d && PIXI.live2d.config) PIXI.live2d.config.expressionFadingDuration = 220;
+    const focus = model.internalModel && model.internalModel.focusController;
+    if (focus) {
+      focus.update = function (dt) {
+        const t = Math.min(48, Math.max(1, dt || 16));
+        const k = 1 - Math.exp(-t / 38);
+        this.x += (this.targetX - this.x) * k;
+        this.y += (this.targetY - this.y) * k;
+      };
+    }
+    let t = 0;
+    app.ticker.add(() => {
+      const dt = app.ticker.deltaMS || 16;
+      if (moving) {
+        t += dt * 0.001;
+        model.rotation = Math.sin(t * 1.25) * 0.02;
+        if (baseScale > 0) model.scale.set(baseScale * (1 + Math.sin(t * 1.6) * 0.014));
+      }
+      if (!dragging && !resizing && localGaze !== null) {
+        if (!sampleLocalGaze() && !localGaze) localGaze = null;
+      }
+      if (glance && performance.now() - gazeQuiet < 200) glance = null;
+      if (!focus) return;
+      const now = performance.now();
+      const looking = glance && now < glance.until && !open ? glance : gaze;
+      focus.focus(looking.x, looking.y);
+    });
+    document.addEventListener('visibilitychange', () => document.hidden ? app.stop() : app.start());
+    model.expression('腮红').catch(() => {});
+    scheduleIdle();
+  } catch (err) {
+    $('#modelFallback').textContent = 'I could not wake up. The bubble still works.';
+    console.error('Mycoto model:', err);
+  }
+}
+
+function previewApi(action, payload) {
+  if (action === 'snapshot') {
+    return Promise.resolve({
+      counts: { tasks: 6, notes: 12, dreams: 4 },
+      week: { day: WEEKDAYS[new Date().getDay()], path: 'Tasks/Weekly Tasks.md', items: ['Finish CS 147 reading', 'Problem set 3', 'Call grandma', 'Gym', 'Laundry', 'Sketch the next pose', 'Reply to the studio email', 'Water the plants', 'Plan the weekend'].map((text, i) => ({ week: true, path: 'Tasks/Weekly Tasks.md', line: 8, col: 1, part: i * 2, fingerprint: 'p' + i, text, done: i === 8 })) },
+      diary: { path: `Diary/${localDay()}.md`, exists: false },
+      tasks: [
+        { path: 'Tasks/Task Inbox.md', line: 16, fingerprint: 'preview', text: 'Write the dream down', done: false, due: localDay(), recurring: false },
+        { path: 'Tasks/Task Inbox.md', line: 17, fingerprint: 'preview2', text: 'Sketch the next pose', done: false, due: '', recurring: false },
+        { path: 'Tasks/Task Inbox.md', line: 18, fingerprint: 'preview3', text: 'Reply to the studio email', done: false, due: '', recurring: false },
+        { path: 'Tasks/Task Inbox.md', line: 19, fingerprint: 'preview4', text: 'Pick a song for the walk', done: false, due: '', recurring: false },
+        { path: 'Tasks/Task Inbox.md', line: 20, fingerprint: 'preview5', text: 'Water the plants', done: false, due: '', recurring: false },
+        { path: 'Tasks/Task Inbox.md', line: 21, fingerprint: 'preview6', text: 'Note the interview question', done: false, due: '', recurring: false },
+      ],
+      results: [{ path: 'Creative/OCs/mycoto.md', title: 'Mycoto', excerpt: 'A small companion.' }],
+      dreams: [{ path: 'Inner Life/Dreams/example.md', title: 'The train platform' }],
+      creative: [],
+      copilot: true,
+    });
+  }
+  if (action === 'preview') return Promise.resolve({ id: 'preview', path: payload.kind === 'task' ? 'Tasks/Task Inbox.md' : 'Inner Life/Dreams/today.md', content: payload.body || '' });
+  if (action === 'save') return Promise.resolve({ path: 'Tasks/Task Inbox.md' });
+  if (action === 'agent-status') return Promise.resolve({ available: true, status: 'idle', messages: [{ id: '1', sender: 'user', text: 'What should I work on?' }, { id: '2', sender: 'assistant', text: 'Start with the dream from last night.' }] });
+  if (action === 'agent-send') return Promise.resolve({ available: true, status: 'idle', messages: [] });
+  if (action === 'calendar-week') {
+    const base = payload.start ? ymdDate(payload.start) : new Date();
+    const first = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay());
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const plan = [[], [[9.5, 10.83, 'CS 147 lecture', 'Hewlett 200'], [13, 14, 'Coffee with Anna', 'Blue Bottle']], [[10, 11, 'Studio crit'], [10.5, 12, 'Advisor 1:1'], [11, 11.5, 'Quick sync'], [18, 19, 'Gym']], [[9.5, 10.83, 'CS 147 lecture'], [15, 16.5, 'Research group']], [[8, 8.5, 'Standup'], [19, 21, 'Studio']], [[12, 13, 'Lunch with Mom'], [23, 25, 'Late flight']], [[11, 12.5, 'Brunch']]];
+    const days = plan.map((items, i) => {
+      const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      const at = (h) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, h * 60).getTime();
+      const events = items.map(([s, f, title, location]) => ({ title, location: location || '', allDay: false, start: at(s), end: at(f), endsAfter: f > 24 }));
+      if (i === 2) events.unshift({ title: 'Birthday', allDay: true, start: null, end: null, location: '' });
+      return { date: iso(d), events };
+    });
+    return Promise.resolve({ configured: true, today: localDay(), start: days[0].date, prev: iso(new Date(first.getFullYear(), first.getMonth(), first.getDate() - 7)), next: iso(new Date(first.getFullYear(), first.getMonth(), first.getDate() + 7)), days, errors: [] });
+  }
+  if (action === 'calendar' || action === 'calendar-add') {
+    const at = (h, m) => new Date().setHours(h, m, 0, 0);
+    return Promise.resolve({ configured: true, calendars: 1, storedIn: 'preview', errors: [], events: [
+      { title: 'Birthday', allDay: true, start: null, end: null, location: '' },
+      { title: 'CS 147 lecture', allDay: false, start: at(9, 30), end: at(10, 50), location: 'Hewlett 200' },
+      { title: 'Coffee with Anna', allDay: false, start: at(13, 0), end: at(14, 0), location: 'Blue Bottle' },
+      { title: 'Studio', allDay: false, start: at(19, 0), end: at(21, 0), location: '' },
+    ] });
+  }
+  return Promise.resolve(true);
+}
+function scrollsInside(el, dy) {
+  for (let node = el; node && node !== bubble.parentElement; node = node.parentElement) {
+    if (!(node instanceof HTMLElement)) continue;
+    const style = getComputedStyle(node);
+    if (!/(auto|scroll)/.test(style.overflowY) || node.scrollHeight <= node.clientHeight + 1) continue;
+    if (dy < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1) return true;
+  }
+  return false;
+}
+document.addEventListener('wheel', (e) => {
+  if (bubble.contains(e.target) && scrollsInside(e.target, e.deltaY)) return;
+  e.preventDefault();
+}, { passive: false });
+const pinPage = () => {
+  for (const el of [document.scrollingElement, document.documentElement, document.body]) {
+    if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; }
+  }
+};
+document.addEventListener('scroll', (e) => {
+  if (e.target === document || e.target === document.body || e.target === document.documentElement) pinPage();
+}, true);
+window.addEventListener('scroll', pinPage);
+bindGrip();
+bindCharacter();
+initModel();
+if (location.search.includes('preview') && !osWindow()) {
+  window.__MYCOTO_PREVIEW = true;
+  document.body.style.background = '#9aa8b8';
+  openBubble('menu');
+}
