@@ -6,7 +6,7 @@ Read INTEGRATION.md and the referenced JSON Schemas before connecting a pet.
 - Never edit, replace or delete a published event. Validate ids, schema versions, payloads and path/date/app agreement. Publish without replacement after writing and flushing a temp file.
 - Never copy the writer's local device-id file to another machine. Ownership transfer is explicit and coordinated after sync; no offline takeover.
 - Home/Interests.md remains Restie-owned in this build. Second Brain imports only confirmed lines and does not write any marker block. Preserve all marker pairs and the existing em-dash bullet format.
-- Do not modify Restie stores or mycoto-companion in this phase. Their memory migration is future work.
+- The deskpet bridge is implemented; read PET-INTEGRATION.md before changing it. Preserve Restie’s legacy stores and existing calendar/promise behavior. Do not infer mappings from legacy hobby ids to canonical ids or silently retire history.
 - Treat Creative content as fiction/project evidence, not autobiography. Preserve explicit/inferred distinction; only user confirmation promotes a guess.
 - Exclude Diary, Inner Life, Records, Archive, copilot, Attachments and Becoming project notes from external AI by default. Respect individual exclusions and provenance. Becoming external access requires exact per-note opt-in; pet context remains filtered. Never put raw diary text or secrets in events/context/logs.
 - Low engagement cannot remove awareness topics. Paused hobbies carry no guilt. Rest is valid. No unsolicited What Next suggestions while work hours are unset; this build requires explicit requests throughout.

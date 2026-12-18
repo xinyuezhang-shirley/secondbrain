@@ -3,7 +3,7 @@ schema_version: 1
 ---
 # Second Brain integration contract
 
-Contract version 1, plugin 0.3.0, December 2026. The Second Brain plugin is installed in the vault and consolidates events on load and every 3 minutes while Obsidian is open. This contract supersedes the original prompt where the user approved inspection decisions.
+Contract version 1, source/build version 0.4.1, December 2026. The Second Brain plugin consolidates events on load and every 3 minutes while Obsidian is open. Updating the source build does not automatically update the installed vault plugin. This contract supersedes the original prompt where the user approved inspection decisions.
 
 ## Ownership
 
@@ -41,7 +41,7 @@ Entity ids are stable: mem-, goal-, hobby-, rec-, act-, acc-. Entity records car
 
 Read `Personal System/Context/context.json` as one complete file, validate schema_version, and keep the last valid snapshot if a file is missing, temporarily unavailable or a future version is unsupported. It remains readable when Obsidian is closed; generated_at identifies staleness and generation identifies committed changes. Never write it back. Do not scan System/transaction.json or concatenate canonical files to construct your own context.
 
-Context contains active non-sensitive goals and the objective for the current local month/year, eligible interests, hobbies, pins, up to five pending activities, and twelve recent accomplishments. Full accomplishments stay in goals.json and Accomplishments.md. Practice goals have no completion percentage. A paused system exports an empty What Next pool. Work hours are unset; all suggestions require an explicit request even after hours are configured, until a later reviewed proactive scheduler exists.
+Context contains active non-sensitive goals and the objective for the current local month/year, eligible interests, hobbies, pins, up to five suggested or accepted activities, and twelve recent accomplishments. Full accomplishments stay in goals.json and Accomplishments.md. Practice goals have no completion percentage. A paused system exports an empty What Next pool. Work hours are unset; all suggestions require an explicit request even after hours are configured, until a later reviewed proactive scheduler exists.
 
 It contains no diary text, raw note excerpts, sensitive goals or Becoming project data. Permission filtering also checks provenance and related ids. Becoming is sensitive by default even if moved to a different folder with its name intact. Per-note external opt-in permits only that note to be sent to an AI provider; it does not enable pet export. Arbitrarily renamed sensitive notes must remain in excluded_notes. Keep a safe excerpt policy separate from local statistics, which are off by default.
 
@@ -126,6 +126,10 @@ Inside Obsidian, other plugins (the Obsidian deskpet) use `app.plugins.plugins['
 
 Never call these methods on a timer: AI-backed methods (`refreshShelf`, `suggestActivities`) run only on an explicit user action.
 
-## Future migrations
+## Deskpet adapters and remaining migration
 
-Restie's local MemoryBook, MycotoMind, hobby/loop state and all pet stores are intentionally untouched. A later migration must preserve history, switch personal-memory reads to context, convert feedback to events, and transfer Interests.md ownership or establish a merge protocol. Until that migration, Restie still uses its existing memory and does not consume this snapshot automatically. mycoto-companion remains unchanged, including calendar export and promises handling. Muse has no software integration; hand-written valid event files can use app: muse.
+The Obsidian companion now reads the versioned API or falls back to context.json; its Long-term goals and What next panels replace the Idea/Ask menu slots. Restie has a shared-brain panel and reads the snapshot directly when Obsidian is closed. Both publish outcomes without editing canonical files. See [PET-INTEGRATION.md](PET-INTEGRATION.md) for the implementation, tests and rollout boundary.
+
+The context What Next pool includes both suggested and accepted activities, so a restarted pet can complete an already-started activity. No timer calls suggestActivities or refreshShelf.
+
+Restie's legacy promise/checkpoint/keepsake/history stores remain intact. When shared context exists, the personal prompt uses it and the old VaultBrain inference scan is suppressed. Mapping legacy hobby/goal ids and retiring the remaining duplicate stores is future work, not an automatic import. Home/Interests.md ownership and markers remain unchanged. Muse still has no software integration.
