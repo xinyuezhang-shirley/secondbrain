@@ -22,3 +22,10 @@ None. The old folders and shortcuts were removed on 17 Dec 2026. Run the Restie 
 
 - `Desktop/Stanford/Fall 2026/cs147/restie` and its Codex art folders (storyboards, logos, bedroom art) belong to the class app, not the deskpet.
 - `Desktop/Shirley's Time Capsule/Creative/OC/mycoto` is the character as an OC.
+
+## Connection prompts for the pets
+
+- `obsidian-deskpet/PROMPT.md` connects the Obsidian deskpet. Goals and What Next replace Idea and Ask.
+- `restie-deskpet/PROMPT-second-brain.md` connects the Restie deskpet (phase A: read context and publish events).
+
+Both depend on the Second Brain plugin's Goals and What Next and on its `api`.
