@@ -1,0 +1,121 @@
+/* Archival folders, tabs, sheets and cards. Loaded last; scoped to .second-brain.archival. */
+.second-brain.archival{--fiber:url(assets/paper-fiber.png)}
+.second-brain.archival .folder,.second-brain.archival .folder-tab,.second-brain.archival .category-tab,.second-brain.archival .file-sheet,
+.second-brain.archival .book-card,.second-brain.archival .folder-contents,.second-brain.archival .folder-label{
+  background-image:var(--fiber);background-size:512px;background-blend-mode:multiply}
+
+/* ---------- Folder drawer ---------- */
+.second-brain.archival .folder-rack{display:flex;gap:0;align-items:stretch;padding:54px 6px 26px 2px;overflow-x:auto;overflow-y:visible;scrollbar-width:thin}
+.second-brain.archival .folder{
+  position:relative;flex:1 1 0;min-width:190px;height:440px;margin:0 0 0 -16px;padding:0;border:0;border-radius:0 2px 2px 2px;
+  background-color:var(--folder);color:var(--title,#F3EDE0);text-align:left;cursor:pointer;transform:none;
+  box-shadow:-12px 0 16px -12px rgba(0,0,0,.55),inset 1px 0 0 rgba(255,255,255,.14),inset 0 -3px 0 rgba(0,0,0,.10);
+  transition:transform 160ms ease,box-shadow 160ms ease,flex-grow 200ms ease}
+.second-brain.archival .folder:first-child{margin-left:0}
+.second-brain.archival .folder::before{content:none}
+.second-brain.archival .folder:not([aria-selected=true]):hover{transform:translateY(-8px)}
+.second-brain.archival .folder[aria-selected=true]{flex:1.7 1 0;z-index:6;transform:translateY(-14px);
+  box-shadow:-14px 0 18px -12px rgba(0,0,0,.55),0 22px 24px -18px rgba(0,0,0,.55),inset 1px 0 0 rgba(255,255,255,.14)}
+.second-brain.archival .folder:focus-visible{outline:3px solid #1E1B17;outline-offset:4px}
+.second-brain.archival .folder.soil{--folder:#6E4E3E;--title:#F1E8D6;--stripe:#6E4E3E}
+.second-brain.archival .folder.blue{--folder:#8FA9B5;--title:#1C2D36;--stripe:#3E5A68}
+.second-brain.archival .folder.olive{--folder:#6F7350;--title:#F1EDDC;--stripe:#4E5236}
+.second-brain.archival .folder.lilac{--folder:#A99DB8;--title:#2B2238;--stripe:#5E4E72}
+.second-brain.archival .folder.wine{--folder:#6E2F33;--title:#F3E6DE;--stripe:#6E2F33}
+
+/* tab: third-cut, rounded shoulders, cut from the same stock */
+.second-brain.archival .folder-tab{position:absolute;bottom:calc(100% - 1px);height:36px;width:44%;min-width:112px;background-color:var(--folder);border-radius:9px 9px 0 0;
+  box-shadow:-6px -2px 10px -8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)}
+.second-brain.archival .folder-tab::before,.second-brain.archival .folder-tab::after{content:"";position:absolute;bottom:0;width:10px;height:10px}
+.second-brain.archival .folder-tab::before{left:-10px;background:radial-gradient(circle at 0 0,transparent 9.5px,var(--folder) 10px)}
+.second-brain.archival .folder-tab::after{right:-10px;background:radial-gradient(circle at 100% 0,transparent 9.5px,var(--folder) 10px)}
+.second-brain.archival .folder:first-child .folder-tab::before{display:none}
+.second-brain.archival .cut-1 .folder-tab{left:10px}
+.second-brain.archival .cut-2 .folder-tab{left:calc(28% + 4px)}
+.second-brain.archival .cut-3 .folder-tab{right:14px}
+.second-brain.archival .folder-label{position:absolute;left:10px;right:10px;top:8px;height:22px;background-color:#F5F0E4;color:#1E1B17;border-top:5px solid var(--stripe);
+  font:700 11px/17px Courier,monospace;letter-spacing:.06em;text-align:center;box-shadow:0 1px 0 rgba(0,0,0,.18);white-space:nowrap;overflow:hidden}
+.second-brain.archival .folder-number{display:none}
+
+.second-brain.archival .folder-title{position:absolute;top:22px;left:20px;writing-mode:vertical-rl;transform:rotate(180deg);
+  font:400 64px/.86 Anton,sans-serif;max-height:calc(100% - 44px);overflow:hidden;letter-spacing:-.5px;text-transform:uppercase;white-space:nowrap;color:var(--title)}
+.second-brain.archival .folder-margin{position:absolute;top:22px;right:12px;max-height:calc(100% - 240px);writing-mode:vertical-rl;font:11px/1.2 Courier,monospace;color:var(--title);opacity:.72;white-space:nowrap;overflow:hidden}
+.second-brain.archival .folder-slip{display:none}
+
+/* contents label glued to the folder face */
+.second-brain.archival .folder-contents{position:absolute;left:92px;right:14px;bottom:70px;background-color:#F3EEE1;color:#1E1B17;padding:9px 11px 8px;
+  font:12px/1.5 Courier,monospace;box-shadow:0 1px 1px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.05);display:block}
+.second-brain.archival .fc-head{display:block;font-weight:700;border-bottom:1px solid #1E1B17;margin-bottom:4px;padding-bottom:2px}
+.second-brain.archival .fc-row{display:flex;gap:6px;align-items:baseline}
+.second-brain.archival .fc-row>span:first-child{flex:0 0 auto}
+.second-brain.archival .fc-row>span:first-child::after{content:"";flex:1}
+.second-brain.archival .fc-row>span:last-child{margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.second-brain.archival .fc-row{background:radial-gradient(circle,#8E877A 0.8px,transparent 1.2px) 0 76%/6px 6px repeat-x}
+.second-brain.archival .fc-row>span{background:#F3EEE1;padding:0 2px}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row:nth-child(n+4){display:none}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row>span:last-child{max-width:55%}
+
+.second-brain.archival .folder-code{position:absolute;left:92px;bottom:16px;display:flex;flex-direction:column;gap:3px;font:10px/1 Courier,monospace;color:var(--title);letter-spacing:.12em}
+.second-brain.archival .barcode{display:block;width:min(118px,100%);height:24px;background-color:#F3EEE1 !important;box-shadow:0 0 0 4px #F3EEE1}
+.second-brain.archival .folder-code{padding:0}
+.second-brain.archival .folder-code .barcode + *{}
+@media (max-width:900px){.second-brain.archival .folder{min-width:200px;height:400px}.second-brain.archival .folder-title{font-size:54px}}
+
+/* ---------- Divider tabs above the open sheet ---------- */
+.second-brain.archival .category-tabs{display:flex;gap:0;align-items:end;padding:10px 0 0 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2}
+.second-brain.archival .category-tab{position:relative;flex:0 0 auto;margin:0 -7px 0 0;min-height:0;height:40px;padding:11px 20px 0;border:0;border-radius:8px 8px 0 0;clip-path:none;
+  background-color:var(--tabc,#D6C9A2);color:#2A251E;font:13px/1 Courier,monospace;box-shadow:-5px -2px 8px -6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.second-brain.archival .category-tab:nth-child(5n+1){--tabc:#D7C79C}
+.second-brain.archival .category-tab:nth-child(5n+2){--tabc:#B3C1C6}
+.second-brain.archival .category-tab:nth-child(5n+3){--tabc:#D5B7AA}
+.second-brain.archival .category-tab:nth-child(5n+4){--tabc:#C5BFAF}
+.second-brain.archival .category-tab:nth-child(5n+5){--tabc:#CDB17B}
+.second-brain.archival .category-tab:hover{height:44px}
+.second-brain.archival .category-tab[aria-selected=true]{--tabc:#F1ECE1;height:48px;padding-top:14px;z-index:3;font-weight:700;color:#1E1B17;box-shadow:-6px -3px 10px -7px rgba(0,0,0,.5)}
+
+/* ---------- The open sheet, a stack of paper ---------- */
+.second-brain.archival .file-panel{isolation:isolate}
+.second-brain.archival .file-sheet{background-color:#F1ECE1;border:0;
+  box-shadow:0 1px 0 rgba(0,0,0,.10),0 18px 30px -18px rgba(0,0,0,.55)}
+.second-brain.archival .file-sheet::before,.second-brain.archival .file-sheet::after{content:"";position:absolute;inset:0;z-index:-1;background:#E5DECF;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.second-brain.archival .file-sheet::before{transform:translate(6px,6px) rotate(.25deg)}
+.second-brain.archival .file-sheet::after{transform:translate(11px,12px) rotate(-.35deg);background:#DAD2C1}
+.second-brain.archival .file-heading{border-bottom:2px solid #1E1B17}
+.second-brain.archival .file-tab{border-radius:8px 8px 0 0;clip-path:none;background-color:#F1ECE1;background-image:var(--fiber);background-blend-mode:multiply;height:44px;padding:14px 22px 0;font-weight:700;box-shadow:-6px -3px 10px -7px rgba(0,0,0,.5);position:relative;z-index:2}
+
+/* ---------- Book cards: one card stock, real depth ---------- */
+.second-brain.archival .book-card,.second-brain.archival .book-card.pink,.second-brain.archival .book-card.blue-paper{
+  background-color:#F7F3E9;border:1px solid #D9D0BD;border-radius:1px;
+  box-shadow:0 1px 1px rgba(0,0,0,.10),0 10px 18px -12px rgba(0,0,0,.45)}
+.second-brain.archival .book-card .tape{display:none}
+.second-brain.archival .cover-button{background:transparent}
+.second-brain.archival .cover-button img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25)) drop-shadow(0 6px 8px rgba(0,0,0,.18))}
+.second-brain.archival .book-card .paperclip{top:-16px;left:calc(50% - 8px);right:auto;width:16px;height:52px;transform:rotate(-4deg);border:2px solid #8A877E;box-shadow:1px 1px 0 rgba(255,255,255,.7),-1px 1px 2px rgba(0,0,0,.25)}
+.second-brain.archival .book-card .paperclip::after{border:2px solid #8A877E;border-top:0;inset:5px 3px 8px}
+
+/* dark paper */
+[data-theme=dark] .second-brain.archival .file-sheet{background-color:#E9E3D6}
+.second-brain.archival .bc-01{background:linear-gradient(90deg,#1E1B17 0px 2px,transparent 2px 5px,#1E1B17 5px 6px,transparent 6px 9px,#1E1B17 9px 10px,transparent 10px 11px,#1E1B17 11px 12px,transparent 12px 15px,#1E1B17 15px 17px,transparent 17px 19px,#1E1B17 19px 22px,transparent 22px 25px,#1E1B17 25px 28px,transparent 28px 29px,#1E1B17 29px 30px,transparent 30px 32px,#1E1B17 32px 33px,transparent 33px 36px,#1E1B17 36px 37px,transparent 37px 39px,#1E1B17 39px 41px,transparent 41px 42px,#1E1B17 42px 43px,transparent 43px 44px,#1E1B17 44px 46px,transparent 46px 48px,#1E1B17 48px 49px,transparent 49px 51px,#1E1B17 51px 52px,transparent 52px 53px,#1E1B17 53px 55px,transparent 55px 56px,#1E1B17 56px 59px,transparent 59px 62px,#1E1B17 62px 64px,transparent 64px 65px,#1E1B17 65px 67px,transparent 67px 68px,#1E1B17 68px 70px,transparent 70px 72px,#1E1B17 72px 74px,transparent 74px 77px,#1E1B17 77px 79px,transparent 79px 80px,#1E1B17 80px 81px,transparent 81px 83px,#1E1B17 83px 85px,transparent 85px 87px,#1E1B17 87px 88px,transparent 88px 89px,#1E1B17 89px 90px,transparent 90px 92px,#1E1B17 92px 93px,transparent 93px 94px,#1E1B17 94px 95px,transparent 95px 97px,#1E1B17 97px 100px,transparent 100px 101px,#1E1B17 101px 103px,transparent 103px 105px,#1E1B17 105px 108px,transparent 108px 110px,#1E1B17 110px 112px,transparent 112px 114px,#1E1B17 114px 116px,transparent 116px 117px,#1E1B17 117px 120px,transparent 120px 122px,transparent 122px)}
+.second-brain.archival .bc-02{background:linear-gradient(90deg,#1E1B17 0px 1px,transparent 1px 2px,#1E1B17 2px 4px,transparent 4px 6px,#1E1B17 6px 7px,transparent 7px 8px,#1E1B17 8px 9px,transparent 9px 11px,#1E1B17 11px 14px,transparent 14px 15px,#1E1B17 15px 17px,transparent 17px 19px,#1E1B17 19px 21px,transparent 21px 22px,#1E1B17 22px 23px,transparent 23px 24px,#1E1B17 24px 26px,transparent 26px 29px,#1E1B17 29px 32px,transparent 32px 34px,#1E1B17 34px 35px,transparent 35px 37px,#1E1B17 37px 38px,transparent 38px 39px,#1E1B17 39px 40px,transparent 40px 42px,#1E1B17 42px 43px,transparent 43px 44px,#1E1B17 44px 45px,transparent 45px 48px,#1E1B17 48px 49px,transparent 49px 50px,#1E1B17 50px 51px,transparent 51px 52px,#1E1B17 52px 53px,transparent 53px 56px,#1E1B17 56px 59px,transparent 59px 61px,#1E1B17 61px 64px,transparent 64px 65px,#1E1B17 65px 68px,transparent 68px 70px,#1E1B17 70px 73px,transparent 73px 74px,#1E1B17 74px 76px,transparent 76px 78px,#1E1B17 78px 79px,transparent 79px 80px,#1E1B17 80px 82px,transparent 82px 84px,#1E1B17 84px 85px,transparent 85px 87px,#1E1B17 87px 88px,transparent 88px 90px,#1E1B17 90px 92px,transparent 92px 95px,#1E1B17 95px 96px,transparent 96px 98px,#1E1B17 98px 99px,transparent 99px 101px,#1E1B17 101px 102px,transparent 102px 105px,#1E1B17 105px 108px,transparent 108px 109px,#1E1B17 109px 110px,transparent 110px 112px,#1E1B17 112px 113px,transparent 113px 114px,#1E1B17 114px 116px,transparent 116px 117px,#1E1B17 117px 118px,transparent 118px 120px,transparent 120px)}
+.second-brain.archival .bc-03{background:linear-gradient(90deg,#1E1B17 0px 1px,transparent 1px 3px,#1E1B17 3px 4px,transparent 4px 6px,#1E1B17 6px 7px,transparent 7px 8px,#1E1B17 8px 11px,transparent 11px 13px,#1E1B17 13px 15px,transparent 15px 16px,#1E1B17 16px 18px,transparent 18px 19px,#1E1B17 19px 20px,transparent 20px 22px,#1E1B17 22px 23px,transparent 23px 25px,#1E1B17 25px 26px,transparent 26px 28px,#1E1B17 28px 31px,transparent 31px 34px,#1E1B17 34px 36px,transparent 36px 38px,#1E1B17 38px 40px,transparent 40px 41px,#1E1B17 41px 43px,transparent 43px 45px,#1E1B17 45px 47px,transparent 47px 50px,#1E1B17 50px 51px,transparent 51px 53px,#1E1B17 53px 55px,transparent 55px 56px,#1E1B17 56px 57px,transparent 57px 59px,#1E1B17 59px 62px,transparent 62px 65px,#1E1B17 65px 67px,transparent 67px 69px,#1E1B17 69px 71px,transparent 71px 73px,#1E1B17 73px 75px,transparent 75px 76px,#1E1B17 76px 77px,transparent 77px 80px,#1E1B17 80px 81px,transparent 81px 82px,#1E1B17 82px 83px,transparent 83px 84px,#1E1B17 84px 87px,transparent 87px 89px,#1E1B17 89px 91px,transparent 91px 94px,#1E1B17 94px 97px,transparent 97px 99px,#1E1B17 99px 101px,transparent 101px 102px,#1E1B17 102px 103px,transparent 103px 104px,#1E1B17 104px 105px,transparent 105px 106px,#1E1B17 106px 109px,transparent 109px 110px,#1E1B17 110px 113px,transparent 113px 114px,#1E1B17 114px 115px,transparent 115px 117px,#1E1B17 117px 119px,transparent 119px 120px,transparent 120px)}
+.second-brain.archival .bc-04{background:linear-gradient(90deg,#1E1B17 0px 1px,transparent 1px 2px,#1E1B17 2px 5px,transparent 5px 7px,#1E1B17 7px 8px,transparent 8px 11px,#1E1B17 11px 13px,transparent 13px 15px,#1E1B17 15px 18px,transparent 18px 19px,#1E1B17 19px 20px,transparent 20px 21px,#1E1B17 21px 24px,transparent 24px 26px,#1E1B17 26px 27px,transparent 27px 29px,#1E1B17 29px 31px,transparent 31px 33px,#1E1B17 33px 36px,transparent 36px 39px,#1E1B17 39px 42px,transparent 42px 43px,#1E1B17 43px 45px,transparent 45px 47px,#1E1B17 47px 48px,transparent 48px 49px,#1E1B17 49px 51px,transparent 51px 52px,#1E1B17 52px 54px,transparent 54px 55px,#1E1B17 55px 57px,transparent 57px 60px,#1E1B17 60px 62px,transparent 62px 64px,#1E1B17 64px 65px,transparent 65px 68px,#1E1B17 68px 69px,transparent 69px 72px,#1E1B17 72px 74px,transparent 74px 75px,#1E1B17 75px 76px,transparent 76px 78px,#1E1B17 78px 79px,transparent 79px 81px,#1E1B17 81px 84px,transparent 84px 85px,#1E1B17 85px 88px,transparent 88px 90px,#1E1B17 90px 92px,transparent 92px 93px,#1E1B17 93px 94px,transparent 94px 96px,#1E1B17 96px 97px,transparent 97px 100px,#1E1B17 100px 102px,transparent 102px 104px,#1E1B17 104px 106px,transparent 106px 107px,#1E1B17 107px 109px,transparent 109px 110px,#1E1B17 110px 111px,transparent 111px 113px,#1E1B17 113px 114px,transparent 114px 115px,#1E1B17 115px 116px,transparent 116px 117px,#1E1B17 117px 119px,transparent 119px 120px,transparent 120px)}
+.second-brain.archival .bc-05{background:linear-gradient(90deg,#1E1B17 0px 2px,transparent 2px 3px,#1E1B17 3px 4px,transparent 4px 7px,#1E1B17 7px 9px,transparent 9px 12px,#1E1B17 12px 13px,transparent 13px 14px,#1E1B17 14px 17px,transparent 17px 18px,#1E1B17 18px 20px,transparent 20px 23px,#1E1B17 23px 24px,transparent 24px 25px,#1E1B17 25px 26px,transparent 26px 28px,#1E1B17 28px 29px,transparent 29px 31px,#1E1B17 31px 34px,transparent 34px 37px,#1E1B17 37px 38px,transparent 38px 40px,#1E1B17 40px 41px,transparent 41px 44px,#1E1B17 44px 47px,transparent 47px 49px,#1E1B17 49px 50px,transparent 50px 51px,#1E1B17 51px 53px,transparent 53px 54px,#1E1B17 54px 56px,transparent 56px 58px,#1E1B17 58px 59px,transparent 59px 62px,#1E1B17 62px 64px,transparent 64px 65px,#1E1B17 65px 66px,transparent 66px 67px,#1E1B17 67px 70px,transparent 70px 72px,#1E1B17 72px 74px,transparent 74px 77px,#1E1B17 77px 80px,transparent 80px 81px,#1E1B17 81px 82px,transparent 82px 84px,#1E1B17 84px 85px,transparent 85px 87px,#1E1B17 87px 89px,transparent 89px 91px,#1E1B17 91px 92px,transparent 92px 95px,#1E1B17 95px 96px,transparent 96px 97px,#1E1B17 97px 98px,transparent 98px 101px,#1E1B17 101px 104px,transparent 104px 106px,#1E1B17 106px 107px,transparent 107px 108px,#1E1B17 108px 109px,transparent 109px 112px,#1E1B17 112px 113px,transparent 113px 115px,#1E1B17 115px 117px,transparent 117px 118px,transparent 118px)}
+.second-brain.archival .folder{min-width:210px}
+.second-brain.archival .folder-code{right:14px}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row{display:block;background:none;line-height:1.35;margin-bottom:3px}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row>span{display:inline;padding:0}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row>span:first-child::after{content:": "}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row>span:last-child{max-width:none;white-space:normal;margin:0;text-align:left;overflow:visible}
+.second-brain.archival .folder:not([aria-selected=true]) .fc-row:nth-child(n+4){display:none}
+.second-brain.archival .folder-code{gap:8px}
+/* other paper objects share the same card stock */
+.second-brain.archival .paper,.second-brain.archival .paper.pink,.second-brain.archival .paper.blue-paper{background-color:#F7F3E9;background-image:var(--fiber);background-size:512px;background-blend-mode:multiply;border:1px solid #D9D0BD;
+  box-shadow:0 1px 1px rgba(0,0,0,.10),0 10px 18px -12px rgba(0,0,0,.45);color:#1E1B17}
+.second-brain.archival .paper .tape{display:none}
+/* dark paper: the sheet goes dark, cards stay as card stock */
+[data-theme=dark] .second-brain.archival .file-sheet{background-color:#2E2A25;color:#EDE6D8}
+[data-theme=dark] .second-brain.archival .file-sheet::before{background:#26231F}
+[data-theme=dark] .second-brain.archival .file-sheet::after{background:#201D1A}
+[data-theme=dark] .second-brain.archival .file-heading{border-bottom-color:#EDE6D8}
+[data-theme=dark] .second-brain.archival .category-tab[aria-selected=true],[data-theme=dark] .second-brain.archival .file-tab{--tabc:#2E2A25;background-color:#2E2A25;color:#EDE6D8}
+[data-theme=dark] .second-brain.archival .book-card{color:#1E1B17}

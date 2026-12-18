@@ -22,3 +22,15 @@ The approved reference is `preview-v4.html` with `record.css` and `record.js`. I
 - Actions: one tape button (Pin, which shows Pinned when pinned) and typed check boxes: [ ] Read it already (stamps READ), [ ] Something shorter, [ ] Not for me (stamps WITHDRAWN). Checking a box shows a typed "See also" with two other cards.
 - Talk about this book: an Anton section title, then a transcript layout, with the speaker ("You" or "Second Brain") in a narrow typed column, your words in Newsreader italic and the replies typed in Courier. Three starter label buttons sit above a ruled input line, with a tape Send button. What you say feeds Memory as preference events. Replies are about the book and you, and the system never describes itself.
 - Meaning-only decoration: a paperclip on the cover means pinned, stamps mean a status, and the rod hole marks it as a card. No tape strips, no tilt, no small uppercase labels above headings, and no arrows on buttons.
+
+## Folders, divider tabs and paper (17 Dec 2026)
+
+The reference is `preview-v4.html` with `folders.css` and `assets/paper-fiber.png`. Every surface is a physical object with texture and depth, and every detail carries information.
+
+- Paper: one generated fiber texture (`paper-fiber.png`, 512 px tile) is multiplied over the color of every folder, tab, sheet, card and label. The page background keeps the cotton paper. No flat fills.
+- Folder drawer: the five folders overlap like files in a drawer. Each casts a shadow onto the one to its left and has a lit top edge. The open folder is wider and pulled up out of the row, with a deeper shadow.
+- Folder tabs: real third-cut tabs with rounded shoulders and flared bases, cut from the same stock as the folder. They are staggered at left, center and right positions. Each tab carries a white file-label sticker with a colored stripe and the typed file number ("File 01").
+- Folder face: the Anton title runs vertically, bottom to top, down the left side. A short typed note runs along the right edge saying what the file holds. A glued "Contents" label lists what is actually inside, with dotted leaders (for example "Books ...... 10 on shelf", "January ...... Your paycheck"). The open folder shows every row, and closed folders show the first two as short lines. Under the label, a barcode and the file code (SB-01 to SB-05) mark the file. Contents always come from live data. Never use vague slogans like "kept close" or "choose an activity".
+- Divider tabs (categories): rounded index-divider tabs in a row of muted stocks (manila, blue-grey, clay, stone, ochre). The selected tab is the sheet's color, taller and joined to the sheet.
+- Open sheet: a stack of paper, with two sheets offset and slightly rotated behind the top one and a soft shadow underneath. In dark paper, the sheet turns dark and cards stay as light card stock.
+- Cards (books, activities, goals, memory): one cream card stock with texture, a thin edge and a lifted shadow. No pastel card colors and no tape strips. A paperclip appears only on pinned items, always centered over the card's top edge. Covers cast a small shadow as printed objects.

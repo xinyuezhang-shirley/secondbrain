@@ -93,8 +93,8 @@
   $('#refresh-shelf').hidden=state.category!=='Books';
   const keep=books.filter(b=>pinned.has(b.id)&&!read.has(b.id));
   $('#pinned-grid').innerHTML=keep.length?keep.map(card).join(''):'<p class="meta">Pin a book to keep it here.</p>';
-  $('#pin-count').textContent=`${keep.length} kept close`;
-  $('#tab-discovery .folder-slip b').textContent=`${active.length} on the shelf`;
+  $('#pin-count').textContent=String(keep.length);$('#fc-pinned').textContent=String(keep.length);$('#fc-latest').textContent=keep.length?keep[keep.length-1].title:'none';
+  $('#fc-books').textContent=`${active.length} on shelf`;
   if(state.current){$('#detail-pin').disabled=read.has(state.current.id);syncCard();}
  }
  function activate(view,focus=false){
