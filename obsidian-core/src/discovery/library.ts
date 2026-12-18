@@ -51,7 +51,7 @@ export class Library{
   await this.vault.create(file,content);return file;
  }
  async finished(r:Recommendation):Promise<boolean>{const note=await this.find(r);return note?.properties.media_status==='finished';}
- async setStatus(r:Recommendation,status:'finished'|'reading'|'watching'):Promise<void>{const note=await this.find(r);if(note)await this.vault.setProperties(note.path,{media_status:status});}
+ async setStatus(r:Recommendation,status:'finished'|'reading'|'watching'|'want-to-read'|'want-to-watch'):Promise<void>{const note=await this.find(r);if(note)await this.vault.setProperties(note.path,{media_status:status});}
  private async reviewNote(r:Recommendation):Promise<string>{
   const target=`Library/Reviews/${cleanName(r.title)} — ${r.id.slice(-8)}.md`;
   if(!await this.vault.exists(target))await this.vault.create(target,`---\ntype: review\nsecond_brain_id: ${r.id}\ncreated: ${new Date().toISOString().slice(0,10)}\n---\n# ${r.title.replace(/[\r\n]/g,' ')}\n\n## My reaction\n`);

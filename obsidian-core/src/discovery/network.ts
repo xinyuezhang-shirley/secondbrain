@@ -10,7 +10,7 @@ export const transport:Transport=(url,options={})=>new Promise((resolve,reject)=
   res.on('error',reject);res.on('end',()=>{const bytes=Buffer.concat(chunks);resolve({status:res.statusCode??0,headers:Object.fromEntries(Object.entries(res.headers).map(([k,v])=>[k,String(v??'')])),bytes,text:bytes.toString('utf8')});});
  });req.setTimeout(45_000,()=>req.destroy(new Error('Request timed out')));req.on('error',reject);if(options.body)req.write(options.body);req.end();
 });
-export const publicHosts=['openlibrary.org','covers.openlibrary.org','itunes.apple.com','www.wikidata.org','commons.wikimedia.org','upload.wikimedia.org','api.themoviedb.org','image.tmdb.org'];
+export const publicHosts=['openlibrary.org','covers.openlibrary.org','itunes.apple.com','www.wikidata.org','en.wikipedia.org','commons.wikimedia.org','upload.wikimedia.org','api.themoviedb.org','image.tmdb.org'];
 export function allowedURL(raw:string,hosts:string[]):boolean{try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&hosts.includes(u.hostname);}catch{return false;}}
 export async function publicRequest(url:string,hosts:string[],http:Transport=transport,maxBytes=2_000_000,signal?:AbortSignal):Promise<ResponseData>{
  for(let i=0;i<5;i++){

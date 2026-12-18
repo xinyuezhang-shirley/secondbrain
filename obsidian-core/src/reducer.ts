@@ -95,6 +95,16 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     if(terminal.has(rec.status)){rec.pinned=false;state.shelves[rec.category]=state.shelves[rec.category].filter(id=>id!==rec.id);}
     memory(e,d.detail==='shorter'?`Wants something shorter than ${rec.title}`:`${kind.replaceAll('_',' ')}: ${rec.title}`,'feedback',rec.category);
     const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m)m.evidence.push(...rec.evidence);
+    // Set aside: a single, reversible choice that keeps the item listed under "Set aside".
+    if((kind==='already_done'||kind==='not_interested')&&(rec.status==='finished'||rec.status==='not_interested')&&!rec.aside)rec.aside={kind:kind==='already_done'?'already':d.detail==='shorter'?'shorter':'different',at:e.at,memory_id:m?m.id:null};
+    break;
+   }
+   case 'recommendation.restored':{
+    if(!rec){deferred.push(e.id);break;}
+    if(!rec.aside||rec.status==='hidden')break;
+    const mem=state.memory.find(x=>x.id===rec.aside!.memory_id);if(mem){mem.status='retired';mem.updated=e.at;}
+    delete rec.aside;rec.status='shown';rec.feedback='';rec.updated=e.at;
+    if(!state.shelves[rec.category].includes(rec.id))state.shelves[rec.category].push(rec.id);
     break;
    }
    case 'activity.accepted':case 'activity.dismissed':case 'activity.completed':{

@@ -478,6 +478,62 @@
           "items": {
             "type": "string"
           }
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Three or four factual sentences from the verified source (Wikipedia or the catalog record)."
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "First publication or release year from the verified source; null when unknown."
+        },
+        "pages": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Page count of the verified edition; null when unknown."
+        },
+        "wiki_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://en\\.wikipedia\\.org/wiki/",
+          "description": "English Wikipedia article whose summary matched the verified creator."
+        },
+        "aside": {
+          "type": "object",
+          "description": "Set when the user sets the item aside (Read it already, Something shorter, Not for me). Cleared by recommendation.restored.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "already",
+                "shorter",
+                "different"
+              ]
+            },
+            "at": {
+              "type": "string"
+            },
+            "memory_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "at",
+            "memory_id"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -834,6 +890,55 @@
                 "pinned"
               ],
               "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "recommendation.restored"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false,
+              "description": "Puts a set-aside item back on its shelf and retires the memory its set-aside created."
             }
           },
           "required": [

@@ -33,16 +33,19 @@ function front(t:string):Record<string,unknown>{const m=t.match(/^---\n([\s\S]*?
 
 /** Fake catalog web: two real books, one invented ISBN that Open Library does not know. */
 const books:Record<string,{title:string;author:string}>={'9780156453806':{title:'Invisible Cities',author:'Italo Calvino'},'9780802130303':{title:'Ficciones',author:'Jorge Luis Borges'},'9780141183046':{title:'Kokoro',author:'Natsume Soseki'},'9780811204811':{title:'The Book of Disquiet',author:'Fernando Pessoa'}};
-let claudeReplies:Proposal[][]=[];let claudeRequests:{headers:Record<string,string>;body:any}[]=[];
+let claudeReplies:Proposal[][]=[];let talkReplies:string[]=[];let claudeRequests:{headers:Record<string,string>;body:any}[]=[];
 const web:Transport=async(url,options={})=>{
  const u=new URL(url);
  if(u.hostname==='api.anthropic.com'){
   claudeRequests.push({headers:options.headers??{},body:JSON.parse(options.body??'{}')});
+  if(JSON.stringify(options.body??'').includes('You talk with one person'))return ok({id:'msg_2',type:'message',role:'assistant',model:DEFAULT_MODEL,stop_reason:'end_turn',stop_sequence:null,usage:{input_tokens:1,output_tokens:1},content:[{type:'text',text:talkReplies.shift()??'{}'}]});
   const candidates=claudeReplies.shift()??[];
   return ok({id:'msg_1',type:'message',role:'assistant',model:DEFAULT_MODEL,stop_reason:'end_turn',stop_sequence:null,usage:{input_tokens:1,output_tokens:1},content:[{type:'text',text:JSON.stringify({reply:'',candidates})}]});
  }
  let m=u.pathname.match(/^\/isbn\/(\d+)\.json$/);if(u.hostname==='openlibrary.org'&&m){const b=books[m[1]];return b?ok({title:b.title,authors:[{key:`/authors/OL${m[1].slice(-4)}A`}],covers:[100+Number(m[1].slice(-2))],subjects:['Fiction','Memory']}):ok({error:'notfound'},404);}
  m=u.pathname.match(/^\/authors\/OL(\d+)A\.json$/);if(u.hostname==='openlibrary.org'&&m){const b=Object.entries(books).find(([k])=>k.endsWith(m![1]));return ok({name:b?.[1].author??''});}
+ if(u.hostname==='en.wikipedia.org'&&u.pathname==='/api/rest_v1/page/summary/Invisible_Cities')return ok({type:'standard',description:'1972 novel by Italo Calvino',extract:'Invisible Cities is a novel by Italian writer Italo Calvino. It was published in Italy in 1972. The book explores imagination and the imaginable through descriptions of cities by Marco Polo. Each city is a short prose piece. A fifth sentence that is dropped.',content_urls:{desktop:{page:'https://en.wikipedia.org/wiki/Invisible_Cities'}}});
+ if(u.hostname==='en.wikipedia.org'&&u.pathname==='/api/rest_v1/page/summary/Invisible_Planets')return ok({type:'standard',description:'2016 anthology',extract:'An anthology edited by Ken Liu.',content_urls:{desktop:{page:'https://en.wikipedia.org/wiki/Invisible_Planets'}}});
  if(u.hostname==='covers.openlibrary.org')return {status:200,headers:{},bytes:JPEG,text:''};
  return ok({},404);
 };
@@ -54,7 +57,7 @@ beforeEach(async()=>{
  vault=await fs.mkdtemp(path.join(os.tmpdir(),'second-brain-discovery-'));await fs.cp(new URL('../test-vault/',import.meta.url),vault,{recursive:true});
  store=new BrainStore(vault,randomUUID());await store.initialize(at);
  const s=await store.readState();await store.event('settings.updated',null,{settings:{...s.settings,shelf_size:3,interest_count:2}});await store.run();
- memory=new MemoryVault();secret='sk-test';claudeReplies=[];claudeRequests=[];service=await open();
+ memory=new MemoryVault();secret='sk-test';claudeReplies=[];talkReplies=[];claudeRequests=[];service=await open();
 });
 afterEach(async()=>{service.dispose();await fs.rm(vault,{recursive:true,force:true});});
 
@@ -139,6 +142,58 @@ describe('Discovery shelves',()=>{
   await service.feedback(long.id,'less_like_this','shorter');
   expect(service.seeAlso(long.id,'shorter').map(r=>r.title)).toEqual(['Ficciones']);
   expect(service.state.memory.some(m=>m.statement==='Wants something shorter than Invisible Cities')).toBe(true);
+ });
+});
+
+describe('Set aside and the record',()=>{
+ it('adds a verified Wikipedia summary and a specific reason, and rejects a summary that does not name the creator',async()=>{
+  const why='You named Calvino among the writers you love. Its short pieces about memory and place sit close to Becoming.';
+  claudeReplies=[[{...proposal('9780156453806'),why,wikipedia:'Invisible Cities'},{...proposal('9780802130303'),wikipedia:'Invisible Planets'}]];
+  await service.refresh('books');
+  const [cities,ficciones]=service.shelf('books');
+  expect(cities).toMatchObject({reason:why,wiki_url:'https://en.wikipedia.org/wiki/Invisible_Cities'});
+  expect(cities.summary).toBe('Invisible Cities is a novel by Italian writer Italo Calvino. It was published in Italy in 1972. The book explores imagination and the imaginable through descriptions of cities by Marco Polo. Each city is a short prose piece.');
+  expect(ficciones.wiki_url).toBeNull();expect(ficciones.summary).toBe('A short factual description.');
+ });
+ it('sets aside as one reversible choice that survives reopening, and puts it back',async()=>{
+  claudeReplies=[[proposal('9780156453806'),proposal('9780802130303')]];await service.refresh('books');
+  const [a,b]=service.shelf('books');await service.pin(a.id);
+  await service.setAside(a.id,'shorter');
+  let r=service.state.recommendations.find(x=>x.id===a.id)!;
+  expect(r).toMatchObject({status:'not_interested',pinned:false,aside:{kind:'shorter'}});expect(service.shelf('books').map(x=>x.id)).toEqual([b.id]);
+  const mem=service.state.memory.find(m=>m.id===r.aside!.memory_id)!;expect(mem.statement).toBe('Wants something shorter than Invisible Cities');
+  service.dispose();service=await open();
+  expect(service.state.recommendations.find(x=>x.id===a.id)!.aside?.kind).toBe('shorter');
+  await service.restore(a.id);
+  r=service.state.recommendations.find(x=>x.id===a.id)!;
+  expect(r.aside).toBeUndefined();expect(r.status).toBe('shown');expect(service.shelf('books').map(x=>x.id)).toEqual([b.id,a.id]);
+  expect(service.state.memory.find(m=>m.id===mem.id)!.status).toBe('retired');
+ });
+ it('read it already marks the Library note finished, and putting it back returns the note to the wish list for good',async()=>{
+  claudeReplies=[[proposal('9780156453806')]];await service.refresh('books');
+  const r=service.shelf('books')[0];await service.pin(r.id);
+  await service.setAside(r.id,'already');
+  expect(memory.files.get('Library/Books/Invisible Cities.md')).toMatch(/media_status: finished/);
+  await service.restore(r.id);await service.tick();
+  expect(memory.files.get('Library/Books/Invisible Cities.md')).toMatch(/media_status: want-to-read/);
+  expect(service.shelf('books').map(x=>x.id)).toEqual([r.id]);
+ });
+ it('hidden items are never restored',async()=>{
+  claudeReplies=[[proposal('9780156453806')]];await service.refresh('books');
+  const r=service.shelf('books')[0];await service.feedback(r.id,'hide');await service.restore(r.id);
+  expect(service.state.recommendations.find(x=>x.id===r.id)!.status).toBe('hidden');expect(service.shelf('books')).toHaveLength(0);
+ });
+ it('talks about an item without changing the shelf, and keeps a stated taste as a guess to review',async()=>{
+  claudeReplies=[[proposal('9780156453806')]];await service.refresh('books');
+  const r=service.shelf('books')[0],before=JSON.stringify(service.state.shelves);
+  talkReplies=[JSON.stringify({reply:'Start with the first city.',noted:null}),JSON.stringify({reply:'Then this one should suit you.',noted:'Loves books built from short pieces'})];
+  expect(await service.talk(r.id,'Where should I start?')).toEqual({reply:'Start with the first city.',noted:null});
+  const second=await service.talk(r.id,'I love books made of short pieces.',[{role:'user',content:'Where should I start?'},{role:'assistant',content:'Start with the first city.'}]);
+  expect(second.noted).toBe('Loves books built from short pieces');
+  expect(service.state.memory.find(m=>m.statement==='Loves books built from short pieces')).toMatchObject({source:'inferred',status:'active'});
+  expect(JSON.stringify(service.state.shelves)).toBe(before);
+  const body=JSON.stringify(claudeRequests.at(-1)!.body);expect(body).toContain('Invisible Cities');expect(body).not.toContain('DIARY');
+  secret=null;await expect(service.talk(r.id,'Hello')).rejects.toThrow();
  });
 });
 

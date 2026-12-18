@@ -67,6 +67,7 @@ Write a uniquely named non-.json temporary file in the same directory, flush/clo
 | --- | --- | --- |
 | recommendation.feedback | rec-id | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide; optional detail: shorter |
 | recommendation.pinned | rec-id | pinned: boolean |
+| recommendation.restored | rec-id | empty object. Puts a set-aside item (read, wanted shorter, not for me) back on its shelf and retires the memory that setting it aside created. Hidden items are not restored |
 | activity.suggested | act-id | activity: complete activity record; matching id |
 | activity.accepted | act-id | empty object, or optional feedback (e.g. opened, added_to_today) |
 | activity.dismissed | act-id | feedback: string |
