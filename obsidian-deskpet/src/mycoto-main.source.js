@@ -137,7 +137,8 @@ module.exports=class MycotoPlugin extends Plugin {
     win.webContents.on('will-navigate',(event,url)=>{if(/^https?:/i.test(String(url)))event.preventDefault();});
     const startScale=Number.isFinite(Number(saved.scale))?Math.min(1.55,Math.max(0.48,Number(saved.scale))):0.7;
     const url=this.app.vault.adapter.getResourcePath(this.manifest.dir+'/index.html');
-    try{await win.loadURL(url);}
+    win.webContents.on('did-finish-load',()=>win.webContents.setZoomFactor(1));
+    try{await win.loadURL(url);win.webContents.setZoomFactor(1);}
     catch(err){
       try{
         const abs=path.join(this.app.vault.adapter.getBasePath(),this.manifest.dir,'index.html');

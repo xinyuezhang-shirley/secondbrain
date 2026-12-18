@@ -365,7 +365,7 @@ class SecondBrainBridge{
  async read(){
   this.watch();const api=this.api();let cached=false;
   try{const raw=api?await api.getContext():JSON.parse(await this.app.vault.adapter.read('Personal System/Context/context.json'));this.last=snapshot(raw);}catch(e){if(!this.last)return {available:false,online:false,goals:[],activities:[],objectives:[],message:'Open Second Brain in Obsidian to create a context snapshot.'};cached=true;}
-  for(const a of this.last.activities)if(a.cover)a.cover_url=this.app.vault.adapter.getResourcePath?.(a.cover);
+  for(const a of this.last.activities){delete a.cover_url;if(a.cover)try{const root=this.app.vault.adapter.getBasePath?.();if(!root)continue;const file=await fs.realpath(path.join(root,a.cover)),covers=await fs.realpath(path.join(root,'Attachments/Covers'));if(!file.startsWith(covers+path.sep))continue;const ext=path.extname(file).toLowerCase(),mime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext];if(mime&&(await fs.stat(file)).size<3000000)a.cover_url='data:'+mime+';base64,'+(await fs.readFile(file)).toString('base64');}catch{}}
   return {available:true,online:!!api&&!cached,cached,...this.last,objectives:objectives(this.last.goals),message:cached?'Showing the last readable snapshot.':api?'':'Second Brain is offline. Showing saved context.'};
  }
  async suggest(options){
@@ -552,7 +552,8 @@ module.exports=class MycotoPlugin extends Plugin {
     win.webContents.on('will-navigate',(event,url)=>{if(/^https?:/i.test(String(url)))event.preventDefault();});
     const startScale=Number.isFinite(Number(saved.scale))?Math.min(1.55,Math.max(0.48,Number(saved.scale))):0.7;
     const url=this.app.vault.adapter.getResourcePath(this.manifest.dir+'/index.html');
-    try{await win.loadURL(url);}
+    win.webContents.on('did-finish-load',()=>win.webContents.setZoomFactor(1));
+    try{await win.loadURL(url);win.webContents.setZoomFactor(1);}
     catch(err){
       try{
         const abs=path.join(this.app.vault.adapter.getBasePath(),this.manifest.dir,'index.html');

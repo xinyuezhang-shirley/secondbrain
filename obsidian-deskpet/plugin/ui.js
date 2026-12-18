@@ -1168,3 +1168,5 @@ if (location.search.includes('preview') && !osWindow()) {
 
 panel.addEventListener('toggle',e=>{const id=e.target.dataset?.goal;if(id){if(e.target.open)expandedGoals.add(id);else expandedGoals.delete(id);}},true);
 panel.addEventListener('change',e=>{if(e.target.id==='brain-energy'){brainEnergy=e.target.value||null;render();}if(e.target.id==='brain-mode'){brainMode=e.target.value;render();}});
+
+panel.addEventListener('error',e=>{if(e.target.matches?.('.mini-cover'))e.target.remove();},true);
