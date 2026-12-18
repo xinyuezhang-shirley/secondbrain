@@ -23,6 +23,8 @@ for(const width of [1440,900,390])for(const theme of ['light','dark']){
  const overlap=await page.locator('.book-card').evaluateAll(c=>c.filter(x=>x.querySelector('.book-copy').getBoundingClientRect().bottom>x.querySelector('.card-actions').getBoundingClientRect().top-4).length);assert.equal(overlap,0,'Copy overlaps actions');
  await page.screenshot({path:`${out}/discovery-${theme}-${width}.png`,fullPage:true});
  await page.locator('.open-book').first().click();assert.equal(await page.locator('dialog.record').evaluate(d=>d.open),true);
+ await page.waitForTimeout(300);assert.equal(await page.locator('.rec-card').evaluate(c=>getComputedStyle(c).opacity),'1');
+ const rc=await page.locator('.rec-card').boundingBox();assert.ok(rc.x>=0&&rc.x+rc.width<=width,'Record fits the pane');
  await page.screenshot({path:`${out}/record-${theme}-${width}.png`});
  await page.locator('.rec-close').click();
 }

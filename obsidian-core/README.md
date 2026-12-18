@@ -4,14 +4,14 @@ A calm, archival home for interests, goals and things worth trying. This checkpo
 
 ## Development
 
-Run `npm ci`, `npm test`, and `npm run build` in this folder. Build performs TypeScript checking and bundles the standalone data layer into dist/core.js. Tests use temporary copies of test-vault. See docs/INSPECTION.md and docs/PROGRESS.md for review boundaries; shared/INTEGRATION.md is the cross-app contract.
+Run `npm ci`, `npm test`, and `npm run build` in this folder. Build type-checks, then writes the Obsidian plugin (dist/main.js, styles.css, manifest.json, assets/) and the standalone data layer (dist/core.js). Tests use temporary copies of test-vault and never the real vault. `npm run ui:check` renders the real plugin UI in Chromium, light and dark, at three widths; screenshots go to .artifacts/ui.
 
-`npm run initialize -- --vault '/absolute/path/to/vault'` creates Personal System, claims a new system for this Mac using an identity outside iCloud, renders seeds, and reads the confirmed interests block without modifying it. It refuses to write canonical state owned by another device. Initialization is idempotent. It does not enable or install a plugin. The later installer will back up community-plugins.json and protect newer installed versions.
+`npm run install-vault -- --vault '/absolute/path/to/vault'` installs and enables the plugin. It backs up community-plugins.json outside the vault, refuses to replace a newer installed version, and touches no other plugin or settings file.
 
-The current pure-data entry points are BrainStore.initialize, append/event, run, readContext, readState, transferOwnership and backupBeforeMigration, plus schema validation, privacy/excerpt filters and recommendation verification. No model is called by these methods. Settings and keys UI, incremental AI extraction, Library pinning and the deskpet-facing runtime API are later phases.
+`npm run initialize -- --vault '/absolute/path/to/vault'` creates Personal System without installing anything. The plugin also does this on first load if the folder is missing.
 
-The event reducer uses full deterministic replay for this first implementation. It favors clear recovery semantics at personal-vault scale; future compaction must preserve tombstones, stable shelves and immutable history.
+## The plugin (step 4)
 
-## Design review
+One archive view switches between Index, Discovery and Pinned (ribbon icons and commands for each). Opening a view never calls a model. Refreshing a shelf asks Claude (key in Obsidian secret storage, default model claude-opus-5-5) for candidates with verifiable identifiers. Each candidate is checked against Open Library, iTunes or Wikidata, and anything unverifiable is dropped. Covers are saved to Attachments/Covers. Pinning a book or film creates a typed note from the existing Library template, so it appears in the Books and Media Library Bases. The record opens as a catalog card: mark it read, something shorter or not for me, file a note under "My reaction", pin, or use More for the remaining feedback. Events are consolidated on load and every three minutes. Memory, Goals and What Next follow in later steps.
 
-Open design/preview.html locally. The current preview uses the restored colored folders in a horizontal row that expand sideways, wide book cards with short descriptions and paper texture only on the outer background, and book popups with a sample conversation and alternatives. It supports light/dark paper and narrow panes, loads only local fonts and covers, and never changes the vault. Chat is explicitly a local demo, not a connected AI. Run `node scripts/check-preview.mjs` for browser interaction checks. See design/SOURCES.md for asset provenance.
+See docs/CHECKPOINT.md for the current review state, docs/INSPECTION.md for the vault findings, and shared/INTEGRATION.md for the cross-app contract.

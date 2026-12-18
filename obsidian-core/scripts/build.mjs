@@ -8,9 +8,9 @@ await build({entryPoints:['src/index.ts'],outfile:'dist/core.js',bundle:true,pla
 // Obsidian plugin (Electron renderer with Node integration, desktop only).
 await build({entryPoints:['src/plugin/main.ts'],outfile:'dist/main.js',bundle:true,platform:'node',format:'cjs',target:'es2022',
  external:['obsidian','electron',...builtinModules,...builtinModules.map(m=>'node:'+m)],logLevel:'warning',legalComments:'none',minify:true});
-// Styles: the approved design CSS, scoped for Obsidian, with fonts inlined so nothing loads from the network.
+// Styles: the approved design CSS (record card pinned to design commit 817a9c1 in src/plugin/record.css), scoped for Obsidian, with fonts inlined so nothing loads from the network.
 const fonts={Anton:'SB Anton',Newsreader:'SB Newsreader',Courier:'SB Courier'};
-let css=(await fs.readFile(at('design/archive.css'),'utf8'))+'\n'+(await fs.readFile(at('design/record.css'),'utf8'));
+let css=(await fs.readFile(at('design/archive.css'),'utf8'))+'\n'+(await fs.readFile(at('src/plugin/record.css'),'utf8'));
 css=css.replace(/body:has\(dialog\[open\]\)\{[^}]*\}/g,'').replace(/(^|\})\s*body\{[^}]*\}/g,'$1');
 css=css.replaceAll('[data-theme=dark] .second-brain','.theme-dark .second-brain');
 // Reflow by pane width, not window width: the view's content element is the size container.
