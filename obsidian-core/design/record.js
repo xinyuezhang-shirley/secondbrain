@@ -2,7 +2,10 @@
 (() => {
  const $=s=>document.querySelector(s);
  const books=window.ARCHIVE_BOOKS;
- const pinned=new Set([books[1].id]),read=new Set();
+ const pinned=new Set([books[1].id]);
+ const archived=new Map();
+ const read={has:id=>archived.has(id),add:id=>archived.set(id,'already'),delete:id=>archived.delete(id)};
+ const ASIDE={already:{label:'Read it already',stamp:'READ 17.12.26',note:'Read'},shorter:{label:'Something shorter',stamp:'SET ASIDE',note:'Wanted shorter'},different:{label:'Not for me',stamp:'WITHDRAWN',note:'Not for me'}};
  const state={view:'discovery',category:'Books',order:books.map(b=>b.id),current:null};
  const categories=['Books','Audiobooks','Podcasts','Films','Documentaries','Essays','Courses','Skills','Experiences','Prompts'];
  const dialog=$('#book-dialog');let returnFocus=null,toastTimer;
@@ -62,11 +65,14 @@
    from:'Software projects / Second Brain'}
  };
  const bookById=id=>books.find(b=>b.id===id);
+ function undoToast(text,id){clearTimeout(toastTimer);$('#toast').innerHTML=`${esc(text)} <button class="btn btn-text" type="button" data-undo="${id}">Undo</button>`;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,6000);}
  function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,4200);}
  function card(b){
   const index=books.indexOf(b),isPinned=pinned.has(b.id),color=index%4===2?'pink':index%4===3?'blue-paper':'';
 
   return `<article class="book-card paper ${color}" tabindex="0" data-id="${b.id}" aria-label="${esc(b.title)} book card">
+   <button class="aside-x" type="button" data-aside="${b.id}" aria-expanded="false" aria-label="Set aside ${esc(b.title)}">×</button>
+   <div class="aside-menu" role="group" aria-label="Set aside ${esc(b.title)}" hidden><p>Set aside because</p>${Object.entries(ASIDE).map(([k,v])=>`<button class="btn btn-label" type="button" data-aside-kind="${k}" data-id="${b.id}">${v.label}</button>`).join('')}<button class="btn btn-text" type="button" data-aside-cancel="${b.id}">Keep it</button></div>
    ${isPinned?'<span class="paperclip" aria-hidden="true"></span>':''}
    <div class="book-code"><span class="meta">${b.catalog}</span><span class="meta">${b.pages} pages</span></div>
    <button class="cover-button" data-open="${b.id}" aria-label="Open ${esc(b.title)}"><img src="${b.cover}" alt="${esc(b.title)} cover" width="128" height="185"></button>
@@ -74,6 +80,12 @@
    <p class="author">${esc(b.creator)}</p><p class="short-description">${esc(descriptions[index])}</p></div>
    <div class="card-actions"><button class="btn btn-label open-book" data-open="${b.id}">Open card</button><button class="btn ${isPinned?'btn-tape':'btn-label'} pin-button" data-pin="${b.id}" aria-pressed="${isPinned}" aria-label="${isPinned?'Unpin':'Pin'} ${esc(b.title)}">${isPinned?'Pinned':'Pin'}</button></div></article>`;
  }
+ function asideList(){
+  const rows=[...archived.entries()].map(([id,k])=>{const b=bookById(id),v=ASIDE[k];return `<li><span class="sa-code">${b.catalog}</span><button class="sa-title" type="button" data-open="${b.id}"><i>${esc(b.title)}</i>, ${esc(b.creator)}</button><span class="sa-stamp sa-${k}">${v.note}</span><button class="btn btn-text" type="button" data-restore="${b.id}">Put back on shelf</button></li>`;}).join('');
+  return `<details class="set-aside"${state.asideOpen?' open':''}><summary><span>Set aside</span><span class="meta">${String(archived.size).padStart(2,'0')}</span></summary>${rows?`<ul>${rows}</ul>`:'<p class="meta">Books you mark as read, too long or not for you are filed here. You can put any of them back.</p>'}</details>`;
+ }
+ function setAside(id,kind){archived.set(id,kind);pinned.delete(id);render();}
+ function restoreBook(id){archived.delete(id);render();}
  function render(){
   $('.category-tabs').innerHTML=categories.map((c,i)=>`<button class="category-tab" id="category-${i}" role="tab" aria-selected="${state.category===c}" aria-controls="category-content" tabindex="${state.category===c?0:-1}" data-category="${c}">${c}</button>`).join('');
   $('#category-title').textContent=state.category;
@@ -84,8 +96,8 @@
   if(state.category==='Books'){
    $('#shelf-content').innerHTML=['interests','exploring'].map(group=>{
     const items=active.filter(b=>b.group===group);
-    return `<section class="shelf-group"><div class="group-heading"><h2>${group==='interests'?'From your interests':'Worth exploring'}</h2><span class="meta">${String(items.length).padStart(2,'0')} BOOKS</span></div><div class="book-grid">${items.map(card).join('')}</div>${items.length?'':'<p class="meta">No unread sample books in this group.</p>'}</section>`;
-   }).join('');
+    return `<section class="shelf-group"><div class="group-heading"><h2>${group==='interests'?'From your interests':'Worth exploring'}</h2><span class="meta">${String(items.length).padStart(2,'0')} BOOKS</span></div><div class="book-grid">${items.map(card).join('')}</div>${items.length?'':'<p class="meta">Nothing left in this group. Refresh unpinned to fill it.</p>'}</section>`;
+   }).join('')+asideList();
   }else{
    const authored=['Skills','Experiences','Prompts'].includes(state.category);
    $('#shelf-content').innerHTML=`<div class="empty-file"><span class="meta">${authored?'AUTHORED EXERCISES':'THE NEXT SHELF'}</span><h2>${esc(state.category)} have a place here.</h2><p>This design study contains ten verified books. The other shelves arrive with the plugin.</p><button class="button secondary" data-category="Books">Back to books</button></div>`;
@@ -94,7 +106,7 @@
   const keep=books.filter(b=>pinned.has(b.id)&&!read.has(b.id));
   $('#pinned-grid').innerHTML=keep.length?keep.map(card).join(''):'<p class="meta">Pin a book to keep it here.</p>';
   $('#pin-count').textContent=String(keep.length);$('#fc-pinned').textContent=String(keep.length);$('#fc-latest').textContent=keep.length?keep[keep.length-1].title:'none';
-  $('#fc-books').textContent=`${active.length} on shelf`;
+  $('#fc-books').textContent=`${active.length} on shelf`;const fa=$('#fc-aside');if(fa)fa.textContent=String(archived.size);
   if(state.current){$('#detail-pin').disabled=read.has(state.current.id);syncCard();}
  }
  function activate(view,focus=false){
@@ -110,14 +122,16 @@
  const surname=n=>{const p=n.split(' ');return p.length<2?n:`${p[p.length-1]}, ${p.slice(0,-1).join(' ')}.`};
  function syncCard(){
   const b=state.current;if(!b)return;
-  const isPinned=pinned.has(b.id),isRead=read.has(b.id);
+  const isPinned=pinned.has(b.id),k=archived.get(b.id);
   $('#rec-clip').hidden=!isPinned;
   $('#detail-pin').textContent=isPinned?'Pinned':'Pin';
   $('#detail-pin').setAttribute('aria-pressed',String(isPinned));
-  $('#detail-pin').disabled=isRead;
-  $('#rec-stamp').hidden=!(isRead||state.withdrawn);
-  $('#rec-stamp').textContent=isRead?'READ 17.12.26':'WITHDRAWN';
-  document.querySelectorAll('#rec-checks input').forEach(i=>{i.checked=state.checks.has(i.value);});
+  $('#detail-pin').disabled=!!k;
+  $('#rec-stamp').hidden=!k;
+  if(k)$('#rec-stamp').textContent=ASIDE[k].stamp;
+  document.querySelectorAll('#rec-checks input').forEach(i=>{i.checked=i.value===k;});
+  $('#rec-status').hidden=!k;
+  $('#rec-status').innerHTML=k?'Off the shelf and filed under <b>Set aside</b>. Uncheck to put it back.':'';
  }
  function seeAlso(kind){
   const b=state.current;
@@ -131,11 +145,10 @@
   $('#rec-see').hidden=false;
  }
  function check(kind,on){
-  if(on)state.checks.add(kind);else state.checks.delete(kind);
-  if(kind==='already'){if(on){read.add(state.current.id);pinned.delete(state.current.id);}else read.delete(state.current.id);render();}
-  if(kind==='different')state.withdrawn=on;
+  const id=state.current.id;
+  if(on){setAside(id,kind);seeAlso(kind);}
+  else{restoreBook(id);$('#rec-see').hidden=true;}
   syncCard();
-  if(on)seeAlso(kind);else if(!state.checks.size)$('#rec-see').hidden=true;
  }
  function say(role,text){
   const row=document.createElement('div');row.className='rec-msg '+role;
@@ -163,7 +176,7 @@
  function openBook(id){
   const b=bookById(id);if(!b)return;
   if(!dialog.open)returnFocus=document.activeElement;
-  state.current=b;state.checks=new Set();state.withdrawn=false;
+  state.current=b;
   const d=DETAILS[b.id]||{};
   $('#rec-code').textContent=b.catalog;
   $('#rec-title').textContent=b.title;$('#rec-author').textContent=b.creator;
@@ -175,7 +188,6 @@
   $('#rec-wiki').href=d.wiki?'https://en.wikipedia.org/wiki/'+d.wiki:b.source;$('#rec-wiki').hidden=!d.wiki;
   $('#detail-source').href=b.source;$('#rec-see').hidden=true;
   $('#chat-log').replaceChildren();$('#chat-input').value='';
-  if(read.has(b.id))state.checks.add('already');
   syncCard();
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;$('#close-dialog').focus({preventScroll:true});
  }
@@ -198,6 +210,11 @@
   if(target.dataset.view)activate(target.dataset.view);
   else if(target.dataset.open)openBook(target.dataset.open);
   else if(target.dataset.pin)togglePin(target.dataset.pin);
+  else if(target.dataset.aside){const c=target.closest('.book-card'),open=!c.classList.contains('is-asking');document.querySelectorAll('.book-card.is-asking').forEach(x=>{x.classList.remove('is-asking');x.querySelector('.aside-menu').hidden=true;x.querySelector('.aside-x').setAttribute('aria-expanded','false');});if(open){c.classList.add('is-asking');c.querySelector('.aside-menu').hidden=false;target.setAttribute('aria-expanded','true');c.querySelector('[data-aside-kind]').focus();}}
+  else if(target.dataset.asideCancel){const c=target.closest('.book-card');c.classList.remove('is-asking');c.querySelector('.aside-menu').hidden=true;c.querySelector('.aside-x').setAttribute('aria-expanded','false');c.querySelector('.aside-x').focus();}
+  else if(target.dataset.asideKind){const id=target.dataset.id,b=bookById(id);setAside(id,target.dataset.asideKind);undoToast(`${b.title} set aside.`,id);}
+  else if(target.dataset.restore){restoreBook(target.dataset.restore);toast('Back on the shelf.');}
+  else if(target.dataset.undo){restoreBook(target.dataset.undo);$('#toast').hidden=true;}
   else if(target.dataset.category){state.category=target.dataset.category;render();}
   else if(target.dataset.demo)toast(target.dataset.demo);
  });
@@ -229,5 +246,7 @@
   else if(e.key.toLowerCase()==='r'){e.preventDefault();refreshShelf();}
   else if(e.key==='Enter'&&e.target===c){e.preventDefault();openBook(c.dataset.id);}
  });
+ document.addEventListener('toggle',e=>{if(e.target.classList?.contains('set-aside'))state.asideOpen=e.target.open;},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const c=document.querySelector('.book-card.is-asking');if(c&&!dialog.open){c.querySelector('[data-aside-cancel]').click();}}});
  render();activityCards();
 })();

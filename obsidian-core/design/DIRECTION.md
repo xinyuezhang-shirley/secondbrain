@@ -34,3 +34,23 @@ The reference is `preview-v4.html` with `folders.css` and `assets/paper-fiber.pn
 - Divider tabs (categories): rounded index-divider tabs in a row of muted stocks (manila, blue-grey, clay, stone, ochre). The selected tab is the sheet's color, taller and joined to the sheet.
 - Open sheet: a stack of paper, with two sheets offset and slightly rotated behind the top one and a soft shadow underneath. In dark paper, the sheet turns dark and cards stay as light card stock.
 - Cards (books, activities, goals, memory): one cream card stock with texture, a thin edge and a lifted shadow. No pastel card colors and no tape strips. A paperclip appears only on pinned items, always centered over the card's top edge. Covers cast a small shadow as printed objects.
+
+## Set aside, wrapping titles and the conversation (17 Dec 2026, latest)
+
+The reference is `preview-v4.html` with `record.js` and `folders.css`. This section overrides earlier notes wherever they differ.
+
+**Required in the plugin now:** the book record must include the "Talk about this book" conversation from commit 6caf414 (transcript layout, starter questions, ruled input, Send). It is not optional and should not be held back.
+
+**Set aside replaces simple checking.** The three options (Read it already, Something shorter, Not for me) are one choice, not three independent boxes. Choosing any of them:
+- removes the book from the visible shelf immediately (pinned books are unpinned),
+- files it in the **Set aside** list with its reason,
+- records the matching feedback event (`already_done`, `not_interested` with `detail: shorter`, or `not_interested`), so the choice persists across closing the card, closing the view and restarting Obsidian.
+Reopening a set-aside book shows the chosen box checked, its stamp (READ with the date, SET ASIDE, or WITHDRAWN), the Pin button disabled, and the line "Off the shelf and filed under Set aside. Uncheck to put it back." Unchecking puts it back on the shelf. The shelf does not refill on its own; the empty slot waits for "Refresh unpinned", as before.
+
+**The × on every shelf card.** Each book card has a small × in its top-right corner (faint until hover or focus, always keyboard reachable, labelled "Set aside <title>"). Clicking it fades the rest of the card to about 30% opacity and shows a small panel on the card: "Set aside because", then the three options as label buttons and "Keep it" as a text button. Choosing an option removes the card and shows a toast, "<Title> set aside. Undo", for six seconds. Escape or "Keep it" closes the panel. Only one card shows the panel at a time.
+
+**The Set aside list.** At the bottom of the Discovery sheet, under a heavy rule, there is a collapsible "Set aside" section with a count. Each row shows the catalog number, the title in italics with the author (clicking it opens the card), a red stamp with the reason (READ, WANTED SHORTER, NOT FOR ME) and a "Put back on shelf" text button. When the list is empty, it explains in one sentence what goes there. The Discovery folder's Contents label includes a "Set aside" count.
+
+**Long titles wrap.** Book titles and authors on cards, in the record and in lists wrap onto as many lines as they need. Never clip them with line-clamp, ellipsis or a fixed card height. Cards grow to fit, and the cards in a row match the tallest one.
+
+**Toasts** are warm black with light text, never green.

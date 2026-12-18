@@ -119,3 +119,48 @@
 [data-theme=dark] .second-brain.archival .file-heading{border-bottom-color:#EDE6D8}
 [data-theme=dark] .second-brain.archival .category-tab[aria-selected=true],[data-theme=dark] .second-brain.archival .file-tab{--tabc:#2E2A25;background-color:#2E2A25;color:#EDE6D8}
 [data-theme=dark] .second-brain.archival .book-card{color:#1E1B17}
+
+/* ---------- Set aside: the × on each card ---------- */
+.second-brain.archival .book-card{position:relative;height:auto;min-height:470px}
+.second-brain.archival .aside-x{position:absolute;top:6px;right:6px;z-index:4;width:30px;height:30px;padding:0;border:1px solid transparent;background:transparent;color:#1E1B17;
+  font:400 22px/1 Courier,monospace;cursor:pointer;opacity:.55;transition:opacity 120ms}
+.second-brain.archival .book-card:hover .aside-x,.second-brain.archival .aside-x:focus-visible,.second-brain.archival .aside-x[aria-expanded=true]{opacity:1}
+.second-brain.archival .aside-x:hover{border-color:#1E1B17}
+.second-brain.archival .book-card .book-code{padding-right:30px}
+.second-brain.archival .book-card.is-asking>:not(.aside-menu):not(.aside-x){opacity:.28;transition:opacity 160ms;pointer-events:none}
+.second-brain.archival .aside-menu{position:absolute;left:14px;right:14px;top:46px;z-index:3;display:flex;flex-direction:column;gap:8px;padding:14px;
+  background-color:#F7F3E9;background-image:var(--fiber);background-size:512px;background-blend-mode:multiply;border:1px solid #1E1B17;box-shadow:0 10px 18px -10px rgba(0,0,0,.45)}
+.second-brain.archival .aside-menu[hidden]{display:none}
+.second-brain.archival .aside-menu p{font:700 13px Courier,monospace;margin:0 0 2px;color:#1E1B17}
+.second-brain.archival .aside-menu .btn{justify-content:flex-start;width:100%;color:#1E1B17}
+.second-brain.archival .aside-menu .btn-text{justify-content:center}
+
+/* long titles and authors wrap instead of disappearing */
+.second-brain.archival .book-title-button{min-height:0}
+.second-brain.archival .book-title-button h3{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+.second-brain.archival .author{white-space:normal;overflow:visible;text-overflow:clip}
+.second-brain.archival .rec-content h2{hyphens:manual;overflow-wrap:break-word}
+
+/* ---------- The Set aside list at the bottom of the shelf ---------- */
+.second-brain.archival .set-aside{margin-top:40px;border-top:2px solid #1E1B17;padding-top:12px}
+.second-brain.archival .set-aside summary{display:flex;justify-content:space-between;align-items:baseline;cursor:pointer;list-style:none;font:italic 21px/1.2 Newsreader,serif}
+.second-brain.archival .set-aside summary::-webkit-details-marker{display:none}
+.second-brain.archival .set-aside summary::before{content:"+";font:700 16px Courier,monospace;margin-right:10px}
+.second-brain.archival .set-aside[open] summary::before{content:"–"}
+.second-brain.archival .set-aside summary span:first-of-type{margin-right:auto}
+.second-brain.archival .set-aside ul{list-style:none;margin:14px 0 0;padding:0}
+.second-brain.archival .set-aside li{display:grid;grid-template-columns:84px minmax(0,1fr) auto auto;gap:16px;align-items:baseline;padding:9px 0;border-bottom:1px dotted #9C9483;font:14px Courier,monospace}
+.second-brain.archival .sa-code{color:#6E675C}
+.second-brain.archival .sa-title{background:none;border:0;padding:0;text-align:left;font:16px/1.35 Newsreader,serif;color:inherit;cursor:pointer}
+.second-brain.archival .sa-title:hover i{text-decoration:underline;text-underline-offset:3px}
+.second-brain.archival .sa-stamp{font:700 12px Courier,monospace;letter-spacing:.08em;color:#9B3129;border:1.5px solid currentColor;padding:2px 7px;text-transform:uppercase;white-space:nowrap}
+.second-brain.archival .set-aside p.meta{margin-top:10px}
+@media (max-width:700px){.second-brain.archival .set-aside li{grid-template-columns:1fr auto}.second-brain.archival .sa-code{display:none}}
+
+/* record: confirmation line, and the toast in ink */
+.second-brain.archival .rec-status{font:14px/1.5 Courier,monospace;margin:12px 0 0;color:#1E1B17}
+.second-brain.archival .toast{background:#1E1B17;color:#F3F0E4;border:0;box-shadow:0 10px 20px -10px rgba(0,0,0,.6)}
+.second-brain.archival .toast .btn-text{color:#F3F0E4;padding:0 0 0 10px;min-height:0;font-weight:700}
+[data-theme=dark] .second-brain.archival .set-aside{border-top-color:#EDE6D8}
+[data-theme=dark] .second-brain.archival .set-aside li{border-bottom-color:#5A5248}
+[data-theme=dark] .second-brain.archival .sa-stamp{color:#E07A6B}
