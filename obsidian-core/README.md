@@ -1,6 +1,6 @@
 # Second Brain
 
-A calm, archival home for interests, goals and things worth trying. This checkpoint implements the version 1 data layer and an interactive design preview. It does not install an Obsidian plugin or change either deskpet.
+A calm, archival home for interests, goals and things worth trying. Version 0.3.0: the version 1 data layer, the design preview and the Obsidian plugin (Index, Discovery, What Next, Goals, Memory, Pinned) with a versioned API for the Obsidian deskpet. It does not change either deskpet.
 
 ## Development
 
@@ -10,8 +10,16 @@ Run `npm ci`, `npm test`, and `npm run build` in this folder. Build type-checks,
 
 `npm run initialize -- --vault '/absolute/path/to/vault'` creates Personal System without installing anything. The plugin also does this on first load if the folder is missing.
 
-## The plugin (step 4)
+## The plugin
 
-One archive view switches between Index, Discovery and Pinned (ribbon icons and commands for each). Opening a view never calls a model. Refreshing a shelf asks Claude (key in Obsidian secret storage, default model claude-opus-5-5) for candidates with verifiable identifiers. Each candidate is checked against Open Library, iTunes or Wikidata, and anything unverifiable is dropped. Covers are saved to Attachments/Covers. Pinning a book or film creates a typed note from the existing Library template, so it appears in the Books and Media Library Bases. The record opens as a catalog card: mark it read, something shorter or not for me, file a note under "My reaction", pin, or use More for the remaining feedback. Events are consolidated on load and every three minutes. Memory, Goals and What Next follow in later steps.
+One archive view switches between Index, Discovery and Pinned (ribbon icons and commands for each). Opening a view never calls a model. Refreshing a shelf asks Claude (key in Obsidian secret storage, default model claude-opus-5-5) for candidates with verifiable identifiers. Each candidate is checked against Open Library, iTunes or Wikidata, and anything unverifiable is dropped. Covers are saved to Attachments/Covers. Pinning a book or film creates a typed note from the existing Library template, so it appears in the Books and Media Library Bases. The record opens as a catalog card: mark it read, something shorter or not for me, file a note under "My reaction", pin, or use More for the remaining feedback. Events are consolidated on load and every three minutes. Deleted memory leaves every output; only a one-way hash is kept so the statement cannot return.
+
+**Memory** lists what the system believes, by kind, with source, confidence and evidence. Edit, confirm a guess, mark temporary or paused, move between the enjoyment and awareness profiles, delete, or teach a preference in plain words. "Learn from recent notes" is explicit and incremental: it hashes notes (index kept in ~/Library/Application Support/Second Brain, outside iCloud), reads only changed notes outside the excluded folders and outside Creative/ (fiction is not autobiography), sends short excerpts, and records results as guesses capped at 45% confidence until you confirm them. Right-click a note to exclude it.
+
+**Goals** shows the current monthly objective of each learning journey (the 2027 journey reads "Begins January 2027" until then), goals by type with progress and "what I learned", hobby statuses, things not revisited lately (neutral wording) and recent accomplishments. Monthly review and Year in review compare what you said, what you did and what changed. Accomplishments are separate records and survive goal edits and deletion. Annual Plans notes are read, never rewritten.
+
+**What Next** takes time, mode and energy, reads the matching project notes so a novel suggestion names a real scene, and returns 3 to 5 concrete activities. Let's do it opens the note or link; Add to today appends `- [ ] …` to Tasks/Task Inbox.md exactly like the deskpet; Maybe later and Not today are logged. Without a key or offline it offers suggestions built from your own plans. It only runs when you ask.
+
+**API**: `app.plugins.plugins['second-brain'].api`, version 1.0.0, documented in shared/INTEGRATION.md.
 
 See docs/CHECKPOINT.md for the current review state, docs/INSPECTION.md for the vault findings, and shared/INTEGRATION.md for the cross-app contract.

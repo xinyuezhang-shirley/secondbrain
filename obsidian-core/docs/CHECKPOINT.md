@@ -1,15 +1,15 @@
-# Plugin shell and Discovery checkpoint (step 4, ready for review)
+# Steps 5 to 8 checkpoint (ready for review)
 
-17 December 2026.
+17 December 2026. Plugin 0.3.0, API 1.0.0.
 
 Done:
-- Claude adapter on the official SDK (`@anthropic-ai/sdk`), routed through the bounded desktop transport, which can reach only api.anthropic.com. Default model `claude-opus-5-5`, effort medium, server-side refusal fallbacks. The key is read only from Obsidian secret storage. Missing key, offline and pause are quiet states.
-- Verification, local covers, stable shelves, pinning to typed Library notes through the existing Book template, finished Library notes counting as "already done", filed notes under "## My reaction", local "See also", feedback with an optional `detail: shorter` (schema and INTEGRATION.md updated).
-- Plugin entry (`src/plugin/main.ts`): one archive view that switches between Index, Discovery and Pinned. Ribbon icons and commands for each, plus consolidation every 3 minutes, a pause command and settings (key, model, pause, shelf split, weights, exclusions).
-- `npm run build` writes dist/main.js, styles.css (design CSS scoped for Obsidian, fonts inlined, dark mode on `.theme-dark`, reflow by pane width through container queries), manifest.json and the paper texture.
-- Tests: 51 Vitest tests (13 new for Discovery). `npm run ui:check` renders the real UI in Chromium at 1440/900/390 px, light and dark, checking card heights, overflow, local images, keyboard, the record and feedba- The record is the catalog card approved at design commit 817a9c1. Its CSS is a plugin-owned copy in `src/plugin/record.css`. Later design commits (3823ed1, 6caf414) are deliberately not followed yet, at the user's request. `DiscoveryService.discuss` and `chooseAlternative` remain for a later conversation.
-- `npm run install-vault -- --vault <absolute path>` copies dist into `.obsidian/plugins/second-brain` and enables it. It backs up community-plugins.json to `~/Library/Application Support/Second Brain/backups/` first, refuses to replace a newer installed version (exit 2, `--replace-newer` to override), and leaves other plugins and data.json alone. It was tested on a temporary vault.
+- Step 5, Memory: memory view (guesses to review, grouped kinds, past records, "Kept on this Mac" privacy section), edit, confirm, temporary/paused, profile, delete, teach. Incremental, hash-based "Learn from recent notes" that skips excluded folders, Creative/, Library/Reviews, Tasks and Home, sends excerpts only and caps inferred confidence at 0.45. Per-note exclusion from the file menu and a command. Deleted statements are now stored only as `sha256:` hashes; older plain entries are migrated on the next consolidation.
+- Step 6, Goals: Now, Monthly review and Year in review; journeys with monthly objectives and "what I learned"; progress, completion to accomplishments, goal creation and deletion, hobby status.
+- Step 7, What Next: time, mode, energy and automatic time of day; real project notes; offline fallback; Let's do it, Add to today (deskpet format, idempotent), Maybe later, Not today, all logged.
+- Step 8, API: frozen, versioned, permission-filtered, never promotes inferences. INTEGRATION.md, AGENTS.md and README updated. The installer now also refreshes Personal System/Integration Guide.md, and README.md only when it is still the generated text.
+- Tests: 71 Vitest tests (20 new in tests/later.test.ts). `npm run ui:check` covers What Next, Goals and Memory at 1440 and 390 px, light and dark.
 
 Open:
-- Not yet run inside Obsidian. Installing into the real vault waits for the user's go-ahead.
-- Memory, Goals and What Next are later steps; their folders show as not yet filed.
+- The Obsidian command line is disabled on this Mac, so the plugin cannot be reloaded automatically. Toggle it off and on in Settings, Community plugins.
+- Event files are write-once, so the original event that stated a since-deleted preference still exists under Personal System/Events/obsidian/. Every output drops it. Compacting processed events is a possible later change.
+- The record designs from commits 3823ed1 and 6caf414 (and the newer design commits) are not followed yet, as asked.

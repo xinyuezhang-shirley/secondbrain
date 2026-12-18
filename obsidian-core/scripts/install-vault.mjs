@@ -33,4 +33,13 @@ if(!list.includes(manifest.id)){
  const next=[...list,manifest.id],temp=listFile+'.second-brain.tmp';
  await fs.writeFile(temp,JSON.stringify(next,null,2));await fs.rename(temp,listFile);
 }
+// Refresh the plugin-owned guides in Personal System/. The README is replaced only if it is still the generated text.
+const system=path.join(vault,'Personal System');
+const OLD_README='---\nschema_version: 1\ntype: guide\n---\n# Personal System\n\nSecond Brain owns the data in this folder. Start with [[About Me]], [[2027 Financial Literacy]] and [[Accomplishments]]. See [[Integration Guide]] for the pet contract.\n\nThe plugin UI is not installed yet. These are readable projections; future edits belong in its views. Restie and the Obsidian deskpet continue to work as before.\n\nPrivate and sensitive notes are excluded from external AI by default. All suggestions require an explicit request. Rest is a valid choice.\n';
+const NEW_README=OLD_README.replace('The plugin UI is not installed yet. These are readable projections; future edits belong in its views.','These are readable projections. Edit goals, memory and shelves in the Second Brain views, not in these files.');
+const swap=async(file,text)=>{const temp=file+'.tmp';await fs.writeFile(temp,text);await fs.rename(temp,file);};
+if(await fs.stat(system).then(s=>s.isDirectory(),()=>false)){
+ await swap(path.join(system,'Integration Guide.md'),await fs.readFile(new URL('../../shared/INTEGRATION.md',import.meta.url),'utf8'));
+ const readme=path.join(system,'README.md');if((await fs.readFile(readme,'utf8').catch(()=>null))===OLD_README)await swap(readme,NEW_README);
+}
 console.log(`Installed Second Brain ${manifest.version} into ${target}. Backup: ${backup}. Reload Obsidian or toggle the plugin to load it.`);

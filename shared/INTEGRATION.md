@@ -3,7 +3,7 @@ schema_version: 1
 ---
 # Second Brain integration contract
 
-Contract version 1. Data layer checkpoint, December 2026. The plugin UI and runtime scheduler are not installed yet. This contract supersedes the original prompt where the user approved inspection decisions.
+Contract version 1, plugin 0.3.0, December 2026. The Second Brain plugin is installed in the vault and consolidates events on load and every 3 minutes while Obsidian is open. This contract supersedes the original prompt where the user approved inspection decisions.
 
 ## Ownership
 
@@ -17,7 +17,7 @@ Restie remains owner of Home/Interests.md and its three marker pairs. Second Bra
 
 | File | Meaning |
 | --- | --- |
-| Memory/memory.json | Current, retired and deleted/suppressed memory identities |
+| Memory/memory.json | Current and retired memory records, deleted ids, and `suppressed_statements` (one-way `sha256:` hashes of deleted statements, never the text) |
 | Memory/About Me.md | Human-readable projection; edits belong in the Memory UI/API |
 | Goals/goals.json | Goals, monthly objectives, hobbies and permanent accomplishments |
 | Goals/*.md | Readable projections, including Accomplishments.md |
@@ -68,13 +68,13 @@ Write a uniquely named non-.json temporary file in the same directory, flush/clo
 | recommendation.feedback | rec-id | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide; optional detail: shorter |
 | recommendation.pinned | rec-id | pinned: boolean |
 | activity.suggested | act-id | activity: complete activity record; matching id |
-| activity.accepted | act-id | empty object |
+| activity.accepted | act-id | empty object, or optional feedback (e.g. opened, added_to_today) |
 | activity.dismissed | act-id | feedback: string |
 | activity.completed | act-id | feedback: string |
 | hobby.status_changed | hobby-id | status: active, curious, dormant, paused_on_purpose, seasonal, retired |
 | goal.progress | goal-id | progress: string, completed: boolean |
-| preference.stated | null | statement, domain, profile (enjoyment/awareness), supersedes (mem-id/null), sensitive: boolean |
-| observation | null | statement, domain, confidence (0–0.49), sensitive: boolean |
+| preference.stated | null | statement, domain, profile (enjoyment/awareness), supersedes (mem-id/null), sensitive: boolean; optional kind: preference, interest (default), dislike, constraint |
+| observation | null | statement, domain, confidence (0–0.49), sensitive: boolean; optional evidence: up to 5 vault-relative note paths |
 
 Public events report actual user actions. preference.stated must be an explicit statement, never a guessed preference. observation remains inferred until the user confirms it. Producers must not turn low engagement into deletion of awareness topics. A source being fiction, paused, dormant, or unfinished is not evidence of a personal deficit.
 
@@ -100,12 +100,31 @@ Immutable event files, seed baselines and migration backups retain historical co
 
 Shelves are ordered persisted ids. Opening/closing a view never refreshes them. Refresh replaces only the specified unpinned ids; pins remain. Terminal rejected, hidden and finished items stay excluded by provider identity or authored category/title identity, even if proposed with a new id. Feedback records are separate from the two preference profiles and never automatically remove awareness topics.
 
-The verifier currently supports ISBN lookup in Open Library, iTunes ids for podcasts/audiobooks, and conservative Wikidata entity/type matching for films/documentaries. It drops unknown or mismatched responses. Film/show type is derived from verifier data; no interactive Templater picker will run. Optional Google Books and TMDB adapters can be added in the Discovery UI phase. Courses/essays require HTTPS URLs that resolve on the explicit known-provider allowlist; redirects are rechecked and arbitrary hosts/credentials/ports are rejected. Successful resolution verifies existence, not course quality or endorsement. Skills, experiences and creative prompts are authored and have no external id. Full cover downloading and Library-note pinning remain in the next plugin phase.
+The verifier currently supports ISBN lookup in Open Library, iTunes ids for podcasts/audiobooks, and conservative Wikidata entity/type matching for films/documentaries. It drops unknown or mismatched responses. Film/show type is derived from verifier data; no interactive Templater picker will run. Optional Google Books and TMDB adapters can be added in the Discovery UI phase. Courses/essays require HTTPS URLs that resolve on the explicit known-provider allowlist; redirects are rechecked and arbitrary hosts/credentials/ports are rejected. Successful resolution verifies existence, not course quality or endorsement. Skills, experiences and creative prompts are authored and have no external id. Covers are downloaded once into Attachments/Covers. Pinning a book or film creates or links a Library note from the existing Book or Movie template.
 
 The preview's book metadata and local covers are separately verified design assets; they do not populate live shelves. Live shelves start empty. Seed financial resources are topic/source suggestions, not verified recommendations or personalized financial advice.
 
-## API and future migrations
+## Plugin API (version 1.0.0)
 
-The pure TypeScript data layer is available from obsidian-core/src/index.ts. A later plugin shell will expose versioned `app.plugins.plugins['second-brain'].api` with the methods in the build prompt. It is not available in the running Obsidian app yet. AI calls, extraction hashes, settings UI, installation, Library capture, task capture and interactive views are later phases.
+Inside Obsidian, other plugins (the Obsidian deskpet) use `app.plugins.plugins['second-brain']?.api`. Check `api.version` (semver; a major bump means a breaking change) and treat a missing plugin as "offline" by falling back to `Context/context.json`. The object is frozen. Every read returns a copy and is permission-filtered exactly like context.json: no diary or journal text, no sensitive goals, no memory whose evidence is in an excluded folder. Writes go through the same events as the plugin's own views, so the canonical files keep one writer. Invalid arguments throw `TypeError`.
+
+| Method | Returns / effect |
+|---|---|
+| `getContext()` | The same object as context.json, freshly computed |
+| `getGoals({active})` | Non-sensitive goals; `active: true` or `false` filters by status |
+| `getCurrentObjectives()` | `[{goal_id, goal, label, upcoming, month}]`; `label` is e.g. "December 2026" or "Begins January 2027" |
+| `getShelf(category)` | Visible recommendations on one shelf, in shelf order. Categories: books, audiobooks, podcasts, films, documentaries, essays, courses, skills, experiences, creative_prompts |
+| `refreshShelf(category, {unpinnedOnly: true})` | Replaces unpinned items (a paid Claude call); resolves to the new shelf. Only `unpinnedOnly: true` is accepted |
+| `pin(recId)` | Pins and, for books and films, creates or links the Library note; resolves `true` when pinned |
+| `sendFeedback(recId, kind)` | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide |
+| `suggestActivities({minutes, mode, energy})` | minutes 5, 15, 30, 60 or 120; mode surprise, learn, make, relax, revisit, goal, move, new; energy low, medium, high or null. Resolves to 3 to 5 activities (`act-…`) and logs `activity.suggested`. Offline or without a key, it returns suggestions built from the user's own plans. Rejects when suggestions are paused |
+| `recordActivity(actId, outcome, feedback?)` | outcome accepted, dismissed, completed or added_to_today (appends `- [ ] title` to Tasks/Task Inbox.md after `<!-- Add your tasks here. -->`, once, then logs accepted) |
+| `getMemory({kind})` | Permitted memory records |
+| `updateMemory({id, statement?, status?, profile?})` | Edits a record. It can never change `source`; inferences become explicit only when the user confirms them in the Memory view |
+| `on(event, cb)` | event change, activities or shelf; returns an unsubscribe function. Call it in your plugin's onunload |
+
+Never call these methods on a timer: AI-backed methods (`refreshShelf`, `suggestActivities`) run only on an explicit user action.
+
+## Future migrations
 
 Restie's local MemoryBook, MycotoMind, hobby/loop state and all pet stores are intentionally untouched. A later migration must preserve history, switch personal-memory reads to context, convert feedback to events, and transfer Interests.md ownership or establish a merge protocol. Until that migration, Restie still uses its existing memory and does not consume this snapshot automatically. mycoto-companion remains unchanged, including calendar export and promises handling. Muse has no software integration; hand-written valid event files can use app: muse.
