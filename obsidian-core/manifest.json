@@ -1,0 +1,5 @@
+{
+  "id": "second-brain", "name": "Second Brain", "version": "0.2.0",
+  "minAppVersion": "1.11.0", "description": "A personal archive for discoveries, preferences and long-term projects.",
+  "author": "Shirley Zhang", "isDesktopOnly": true
+}

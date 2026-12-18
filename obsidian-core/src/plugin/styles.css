@@ -1,0 +1,24 @@
+/* Obsidian host adjustments. Everything stays under .second-brain so nothing reaches notes. */
+.second-brain-host{padding:0!important;container:sb-pane/inline-size}
+.second-brain button{height:auto;box-shadow:none;font-weight:inherit;text-align:inherit}
+.second-brain{min-height:100%;box-sizing:border-box}
+.second-brain *,.second-brain *::before,.second-brain *::after{box-sizing:border-box}
+.second-brain .brand{background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.second-brain .masthead-end{display:flex;gap:12px;align-items:center}
+.second-brain .sb-status{font:13px/1.4 "SB Courier",monospace;color:var(--muted);margin:0 0 18px}
+.second-brain .sb-empty{font-style:italic;color:var(--muted);margin:24px 0}
+.second-brain .sb-filter{font:13px "SB Courier",monospace;margin:0 0 18px;background:transparent;color:inherit;border:1px solid var(--line);border-radius:0;height:auto;padding:6px 10px;box-shadow:none}
+.second-brain .sb-index{list-style:none;margin:8px 0 0;padding:0;max-width:640px}
+.second-brain .sb-index-entry{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+.second-brain .sb-index-entry:first-child{border-top:1px solid var(--line)}
+.second-brain .sb-index-link{font:600 26px/1.15 "SB Newsreader",serif;padding:0;text-decoration:none;min-height:0}
+.second-brain .sb-index-link:hover,.second-brain .sb-index-link:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.second-brain .sb-index-pending{font:600 26px/1.15 "SB Newsreader",serif;color:var(--muted)}
+.second-brain .folder:disabled{cursor:default;opacity:.72}
+.second-brain .rec-actions .rec-more{margin-left:auto}
+.second-brain .rec-actions .rec-more + .rec-close{margin-left:0}
+.second-brain .rec-stamp[hidden],.second-brain .rec-see[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.second-brain *{transition:none!important;animation:none!important}}
+.second-brain .book-card .short-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.second-brain .book-card{display:flex;flex-direction:column}
+.second-brain .book-card .card-actions{margin-top:auto}

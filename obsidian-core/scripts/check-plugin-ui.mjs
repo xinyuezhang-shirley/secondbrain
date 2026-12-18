@@ -1,0 +1,46 @@
+// Renders the real plugin UI (src/plugin/ui.ts + dist/styles.css) in Chromium with a fake port, in light and dark.
+import {chromium} from 'playwright';
+import {build} from 'esbuild';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const out='.artifacts/ui';await fs.mkdir(out+'/covers',{recursive:true});
+await build({entryPoints:['tests/ui/harness.ts'],outfile:out+'/harness.js',bundle:true,platform:'browser',format:'iife',logLevel:'warning'});
+for(const f of await fs.readdir('design/assets/covers'))await fs.copyFile('design/assets/covers/'+f,`${out}/covers/${f}`);
+await fs.copyFile('dist/styles.css',out+'/styles.css');await fs.copyFile('design/preview-data.js',out+'/preview-data.js');await fs.copyFile('dist/assets/cotton-paper.jpg',out+'/cotton-paper.jpg');
+await fs.writeFile(out+'/index.html',`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{margin:0}</style></head><body class="theme-light"><div class="second-brain-host" style="--sb-paper-texture:url(cotton-paper.jpg)"><div id="root"></div></div><script src="preview-data.js"></script><script src="harness.js"></script></body></html>`);
+const browser=await chromium.launch();const page=await browser.newPage();const errors=[],remote=[];
+page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.url());});
+const url=pathToFileURL(fileURLToPath(new URL('../'+out+'/index.html',import.meta.url))).href;
+for(const width of [1440,900,390])for(const theme of ['light','dark']){
+ await page.setViewportSize({width,height:1000});await page.goto(url);await page.evaluate(t=>{document.body.className='theme-'+t;},theme);await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator('.book-card').count(),10);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Overflow at ${width}`);
+ assert.deepEqual(await page.locator('img').evaluateAll(i=>i.filter(x=>!x.complete||x.naturalWidth===0).map(x=>x.src)),[]);
+ assert.ok(await page.locator('.second-brain h1').evaluate(h=>getComputedStyle(h).fontFamily.includes('SB ')),'Bundled fonts in use');
+ const heights=await page.locator('.book-card').evaluateAll(c=>c.map(x=>Math.round(x.getBoundingClientRect().height)));assert.equal(new Set(heights).size,1,'Unequal card heights '+heights);
+ const overlap=await page.locator('.book-card').evaluateAll(c=>c.filter(x=>x.querySelector('.book-copy').getBoundingClientRect().bottom>x.querySelector('.card-actions').getBoundingClientRect().top-4).length);assert.equal(overlap,0,'Copy overlaps actions');
+ await page.screenshot({path:`${out}/discovery-${theme}-${width}.png`,fullPage:true});
+ await page.locator('.open-book').first().click();assert.equal(await page.locator('dialog.record').evaluate(d=>d.open),true);
+ await page.screenshot({path:`${out}/record-${theme}-${width}.png`});
+ await page.locator('.rec-close').click();
+}
+await page.setViewportSize({width:1440,height:1000});await page.goto(url);
+await page.locator('.book-card').nth(0).focus();await page.keyboard.press('ArrowRight');
+assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('book-card')),true);
+await page.keyboard.press('p');assert.ok((await page.evaluate(()=>window.sbLog)).some(l=>l.startsWith('pin ')));
+await page.locator('.open-book').first().click();
+await page.locator('.rec-checks label').nth(1).click();
+assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/feedback less_like_this shorter/);
+assert.equal(await page.locator('.rec-see').isVisible(),true);
+await page.locator('.rec-checks label').nth(0).click();
+assert.match(await page.locator('.rec-stamp').textContent(),/^READ \d+ DEC 2026$/);
+await page.locator('dialog.record textarea').fill('A sentence about cities.');await page.locator('dialog.record .btn-label',{hasText:'File note'}).click();
+assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/note A sentence about cities\./);
+assert.equal(await page.locator('dialog.record').evaluate(d=>d.open),true,'Record stays open after actions');
+await page.screenshot({path:`${out}/record-marked.png`});
+await page.locator('.rec-close').click();
+await page.goto(url+'?mode=index');assert.equal(await page.locator('.sb-index-entry').count(),5);await page.screenshot({path:`${out}/index-light.png`,fullPage:true});
+assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+await browser.close();console.log('Plugin UI checks passed; screenshots in '+out);
