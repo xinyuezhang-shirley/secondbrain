@@ -8,9 +8,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "initialize": "tsx scripts/initialize.ts",
-    "preview:check": "node scripts/check-preview.mjs"
+    "preview:check": "node scripts/check-preview.mjs",
+    "ui:check": "npm run build && node scripts/check-plugin-ui.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "ulid": "^3.0.1"
@@ -22,6 +24,7 @@
     "@fontsource/literata": "^5.3.1",
     "@types/node": "^22.0.0",
     "esbuild": "^0.25.0",
+    "obsidian": "^1.16.0",
     "playwright": "^1.66.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
