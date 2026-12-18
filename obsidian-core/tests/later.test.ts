@@ -211,3 +211,16 @@ describe('plugin API',()=>{
   expect(()=>api.getShelf('cats' as any)).toThrow(TypeError);await expect(api.pin('rec-nope')).rejects.toThrow(/Unknown/);
  });
 });
+
+describe('companion prepared pool',()=>{
+ it('prepares diverse concrete choices without AI, preserves them on reopen, and learns from dismissals',async()=>{
+  await brain.preparePool();const first=await store.readContext();expect(sent).toHaveLength(0);expect(first.what_next).toHaveLength(5);
+  expect(new Set(first.what_next.map(a=>a.lane))).toEqual(new Set(['goal','curiosity','discovery']));
+  expect(first.what_next.find(a=>a.lane==='goal')?.target).toMatch(/^Personal System\/Goals\//);
+  await openBrain();await brain.preparePool();expect((await store.readContext()).what_next).toEqual(first.what_next);
+  const gone=first.what_next[0];await brain.record(gone.id,'dismissed');await brain.preparePool();
+  expect((await store.readContext()).what_next.some(a=>a.title===gone.title)).toBe(false);
+  expect(brain.memory().some(m=>m.source==='feedback'&&m.statement==='Not today: '+gone.title)).toBe(true);
+  await service.configure({...service.state.settings,paused:true});await brain.preparePool();expect((await store.readContext()).what_next).toEqual([]);expect(sent).toHaveLength(0);
+ });
+});

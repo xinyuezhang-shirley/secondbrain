@@ -51,3 +51,7 @@ export const goalOps={
  },
  hobby:(h:Hobby,status:Hobby['status']):Change=>({type:'hobby.status_changed',ref:h.id,data:{status}}),
 };
+
+/** IDs depend on exercise content, never array position; edits do not inherit old completion. */
+export function milestoneKey(month:number,text:string):string { return `${month}:${text.trim()}`; }
+export function milestones(g:Goal,now=new Date()) { const o=currentObjective(g,now);return (o?.month.exercises??[]).map(title=>({id:milestoneKey(o!.month.month,title),title,done:(g.completed_milestones??[]).includes(milestoneKey(o!.month.month,title))})); }

@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import type {Activity,Goal,State} from '../types';
 import {contextFor,permitted} from '../privacy';
 import {AIUnavailable,parseJSON,safeProfile,type ClaudeClient} from '../discovery/claude';
-import {currentObjective,MONTH_NAMES} from '../goals/goals';
+import {currentObjective,milestones,MONTH_NAMES} from '../goals/goals';
 export type Minutes=5|15|30|60|120;
 export type NextMode=Activity['mode'];
 export type Request={minutes:Minutes;mode:NextMode;energy:Activity['energy'];now?:Date};
@@ -43,15 +43,35 @@ export function parseActivities(text:string,req:Request,allowedNotes:Set<string>
  return out;
 }
 /** Offline fallback built only from your own plans: no model, no invented details. */
-export function localSuggestions(s:State,req:Request):Suggestion[]{
- const now=req.now??new Date(),c=contextFor(s,now.toISOString(),0),m=req.minutes,out:Suggestion[]=[];
- for(const g of c.goals){const o=currentObjective(g,now);if(o)for(const x of o.month.exercises)out.push({title:`Spend ${m} minutes on ${g.title}: ${x.replace(/\.$/,'')}. Write one line about what you noticed.`,minutes:m,mode:'learn',energy:req.energy,target:null,related_goals:[g.id],evidence:[]});}
- for(const h of c.hobbies.filter(h=>['curious','dormant','seasonal'].includes(h.status)))out.push({title:`Try ${m} minutes of ${h.title.toLowerCase()}, just to see how it feels today. Nothing to finish.`,minutes:m,mode:'revisit',energy:req.energy,target:null,related_goals:[],evidence:[]});
- out.push({title:`Take ${m} minutes away from the screen with a drink, a window or a short walk. Rest counts.`,minutes:m,mode:'relax',energy:'low',target:null,related_goals:[],evidence:[]});
- const want=req.mode==='surprise'||req.mode==='goal'?null:req.mode==='relax'?['relax']:req.mode==='revisit'?['revisit']:req.mode==='learn'?['learn']:null;
- const pool=want?out.filter(x=>want.includes(x.mode)):out;
- const seed=parseInt(createHash('sha256').update(now.toISOString().slice(0,13)).digest('hex').slice(0,8),16);
- return [...pool].sort((a,b)=>((a.title.length*seed)%97)-((b.title.length*seed)%97)).slice(0,3);
+export function localSuggestions(s:State,req:Request,excludeKnown=false):Suggestion[]{
+ const now=req.now??new Date(),c=contextFor(s,now.toISOString(),0),m=Math.min(req.minutes,30),out:Suggestion[]=[];
+ const add=(title:string,mode:NextMode,lane:'goal'|'curiosity'|'discovery',reason:string,target:string|null=null,goals:string[]=[],resource_title='',cover:string|null=null,recommendation_id?:string)=>out.push({title,headline:title.split(/[.;]/)[0],minutes:m,mode,energy:mode==='relax'?'low':req.energy,target,related_goals:goals,evidence:[],reason,lane,resource_title,cover,...(recommendation_id?{recommendation_id}:{})});
+ for(const g of c.goals){
+  const o=currentObjective(g,now),step=g.next_step||milestones(g,now).find(x=>!x.done)?.title;
+  if(step)add(step.split(';')[0].trim()+'. Spend '+m+' minutes on this first part; leave the rest for another day.','goal','goal',`${o?.label??'Your project'} · ${g.title}`,g.note,[g.id],g.title);
+ }
+ const safeRec=(r:State['recommendations'][number])=>!['hidden','not_interested'].includes(r.status)&&!['less_like_this','not_interested'].includes(r.feedback)&&r.evidence.every(e=>permitted(e,s.settings,'snapshot')||/^(user:|[0-7][0-9A-HJKMNP-TV-Z]{25}$)/.test(e))&&r.related_goals.every(id=>c.goals.some(g=>g.id===id))&&r.related_interests.every(id=>c.interests.some(x=>x.id===id));
+ const blocked=new Set(s.recommendations.filter(r=>['not_interested','hidden'].includes(r.status)||r.feedback==='less_like_this').flatMap(r=>r.related_interests));
+ for(const r of s.recommendations.filter(safeRec).filter(r=>!r.related_interests.some(id=>blocked.has(id))).sort((a,b)=>Number(b.pinned)-Number(a.pinned))){
+  const target=r.library_note||r.url;if(!target||(!target.startsWith('https://')&&!permitted(target,s.settings,'snapshot')))continue;
+  if(r.status==='finished')add(`Reflect on ${r.title}: write one idea that stayed with you and one you questioned.`,'make','curiosity','You finished this; a few lines can help keep what mattered.',target,[],r.title,r.cover,r.id);
+  else add(`${['podcasts','audiobooks'].includes(r.category)?'Listen to':r.category==='films'?'Watch the opening of':'Explore'} ${r.title}. Stop after ${m} minutes and note one question.`,'learn',r.group==='exploring'?'discovery':'curiosity',r.reason,target,r.related_goals,r.title,r.cover,r.id);
+ }
+ for(const a of out)if(a.recommendation_id){const r=s.recommendations.find(r=>r.id===a.recommendation_id)!;a.related_interests=r.related_interests;a.evidence=r.evidence;}
+ for(const g of c.goals.filter(g=>!g.months.length&&!g.next_step&&g.type!=='practice'))add(`Choose the next step for ${g.title.toLowerCase()}. Open the plan and write down one change you can make in ${m} minutes.`,'goal','goal','This project is active; no next step has been recorded yet.',g.note,[g.id],g.title);
+ const writing=c.interests.find(i=>/writ|poe|fiction/i.test(i.statement));
+ if(writing){add('Write six lines about an ordinary object without naming it. Read them aloud and keep your favourite line.','make','curiosity','A short exercise connected to your interest in creative writing.');out.at(-1)!.related_interests=[writing.id];out.at(-1)!.evidence=writing.evidence;}
+ const drawing=c.interests.find(i=>/draw|visual/i.test(i.statement));
+ if(drawing){add('Draw the nearest object twice: first its outline, then only its shadows. Compare what changes.','make','curiosity','A small way to return to drawing.');out.at(-1)!.related_interests=[drawing.id];out.at(-1)!.evidence=drawing.evidence;}
+ add('Choose an unfamiliar object nearby. Sketch how you think it works, then look closely and revise your guess.','new','discovery','An authored observation experiment outside your current projects.');
+ add('Step away from the screen. Notice five sounds or shapes around you, with nothing to record.','relax','discovery','A little rest is a valid use of your time.');
+ const dismissedResources=new Set(s.activities.filter(a=>a.status==='dismissed').flatMap(a=>a.recommendation_id?[a.recommendation_id]:[]));
+ const rejected=new Set(s.activities.filter(a=>['dismissed','completed'].includes(a.status)).map(a=>a.title));
+ const pool=out.filter(a=>(!a.recommendation_id||!dismissedResources.has(a.recommendation_id))&&(!excludeKnown||!s.activities.some(old=>old.title===a.title))&&!rejected.has(a.title)&&(req.mode==='surprise'||a.mode===req.mode)&&(req.energy===null||a.energy===null||a.energy===req.energy));
+ const chosen:Suggestion[]=[];
+ for(const lane of ['goal','curiosity','discovery']){const a=pool.find(a=>a.lane===lane);if(a)chosen.push(a);}
+ for(const a of pool)if(!chosen.includes(a)&&chosen.length<5)chosen.push(a);
+ return chosen.slice(0,5);
 }
 export function toActivity(x:Suggestion,at=new Date().toISOString()):Activity{
  return {...x,id:'act-'+createHash('sha256').update(x.title+at).digest('hex').slice(0,16),created:at,updated:at,sensitive:false,status:'suggested',feedback:''};
@@ -61,11 +81,12 @@ export async function suggest(s:State,req:Request,notes:ProjectNote[],claude:Cla
  const input={now:{weekday:DAYS[now.getDay()],time:`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,month:MONTH_NAMES[now.getMonth()]},request:{minutes:req.minutes,mode:modeLabel[req.mode],energy:req.energy},
   profile:safeProfile(s),objectives:c.goals.flatMap(g=>{const o=currentObjective(g,now);return o?[{goal_id:g.id,goal:g.title,when:o.label,objective:o.month.objective,exercises:o.month.exercises}]:[];}),
   hobbies:c.hobbies.map(h=>({title:h.title,status:h.status})),pinned:c.pinned.slice(0,10).map(r=>({title:r.title,creator:r.creator,url:r.url})),project_notes:notes,
-  recently_dismissed:s.activities.filter(a=>a.status==='dismissed').slice(-10).map(a=>a.title)};
+  recently_dismissed:s.activities.filter(a=>a.status==='dismissed'&&!a.sensitive&&a.evidence.every(p=>permitted(p,s.settings,'external'))).slice(-10).map(a=>a.title)};
  try{
   const text=await claude.complete(s.settings.paused,SYSTEM,[{role:'user',content:JSON.stringify(input)}],signal,4000);
   const items=parseActivities(text,req,new Set(notes.map(n=>n.path)),new Set(c.pinned.flatMap(r=>r.url?[r.url]:[])),new Set(c.goals.map(g=>g.id)));
-  if(items.length)return {items,offline:null};
+  const eligible=items.filter(a=>!s.activities.some(old=>['dismissed','completed'].includes(old.status)&&old.title===a.title));
+  if(eligible.length)return {items:eligible.map(a=>{const g=c.goals.find(g=>a.related_goals.includes(g.id)),r=c.pinned.find(r=>r.url===a.target);return {...a,target:a.target||g?.note||null,lane:g?'goal':a.mode==='new'?'discovery':'curiosity',reason:g?`Connected to ${g.title}.`:r?.reason||'Based on your shared interests and recent activity.',resource_title:r?.title||g?.title||'',cover:r?.cover||null,...(r?{recommendation_id:r.id}:{})};}),offline:null};
   return {items:localSuggestions(s,req),offline:'Suggestions from your own plans.'};
  }catch(e){
   if(e instanceof AIUnavailable&&e.kind==='paused')throw e;

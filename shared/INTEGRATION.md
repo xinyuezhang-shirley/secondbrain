@@ -3,7 +3,7 @@ schema_version: 1
 ---
 # Second Brain integration contract
 
-Contract version 1, source/build version 0.4.1, December 2026. The Second Brain plugin consolidates events on load and every 3 minutes while Obsidian is open. Updating the source build does not automatically update the installed vault plugin. This contract supersedes the original prompt where the user approved inspection decisions.
+Contract version 1, source/build version 0.5.0, December 2026. The Second Brain plugin consolidates events on load and every 3 minutes while Obsidian is open. Updating the source build does not automatically update the installed vault plugin. This contract supersedes the original prompt where the user approved inspection decisions.
 
 ## Ownership
 
@@ -133,3 +133,17 @@ The Obsidian companion now reads the versioned API or falls back to context.json
 The context What Next pool includes both suggested and accepted activities, so a restarted pet can complete an already-started activity. No timer calls suggestActivities or refreshShelf.
 
 Restie's legacy promise/checkpoint/keepsake/history stores remain intact. When shared context exists, the personal prompt uses it and the old VaultBrain inference scan is suppressed. Mapping legacy hobby/goal ids and retiring the remaining duplicate stores is future work, not an automatic import. Home/Interests.md ownership and markers remain unchanged. Muse still has no software integration.
+
+## Companion experience contract (core 0.5.0, API 1.1.0)
+
+The schema_version remains 1 with additive optional fields. Upgrade the canonical writer to 0.5.0 before running these producers. Older strict validators do not understand the new events. On the writer's first startup, `upgradeCompanionContract` takes a dated complete backup under System/backups/ and records `System/companion-contract.json` before preparing the new pool. No existing exercise is marked complete during upgrade.
+
+Goals may have `next_step` and `completed_milestones`. A milestone key is `<month>:<trimmed exercise text>`, scoped to its goal; editing an exercise gives it a new key. Only exercises actually present in the plan can be completed. `goal.milestone_completed` carries `{milestone: string}` and `goal.next_step_set` carries `{next_step: string}` (maximum 500 characters). Both are producer events. Duplicate completion confirmations produce one accomplishment; completing a step never automatically completes the whole goal. Readable goal notes render these steps as checkboxes. Practices do not get invented percentages.
+
+API additions: `completeMilestone(goalId, milestone)` and `setNextStep(goalId, text)`. Check for these methods as well as the API major version. Native deep links use `obsidian://second-brain?vault=<vault name>&view=next`; `action=today&activity=<id>` is an explicit Add to today action handled by the canonical writer.
+
+Activity optional fields: `headline`, `reason`, `lane` (`goal`, `curiosity`, `discovery`), `resource_title`, `cover` (local only), `recommendation_id`, and `related_interests`. Source recommendations and memory references remain privacy-filtered; rejected resources leave the shared pool. Completed/dismissed actions enter feedback memory; Not today remains a temporary signal, not a permanent inferred dislike or removal of an awareness topic.
+
+The owner prepares a small local pool on load and consolidation without any model/network call. This is cached preparation, not a notification or unsolicited UI. Opening either pet reads it immediately. Explicit refresh uses the existing Claude engine and permitted project excerpts. Pins and verified catalog entries can supply resources; finished records can supply reflection exercises. Empty personal catalogs use clearly authored exercises and actual plan steps. Never claim a seed accomplishment, milestone or scene has happened. Saved/accepted activities have priority in the bounded five-item context pool.
+
+No mandatory task is created by suggesting, starting, saving or completing an activity. Only Add to today writes Task Inbox. Native Today opens Obsidian; offline native outcomes remain queued events. Local physical exercises have instructions in the activity card and need no external page. Native refresh opens the core What Next interface; it does not run a separate model.

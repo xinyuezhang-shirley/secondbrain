@@ -215,6 +215,16 @@
         },
         "progress": {
           "type": "string"
+        },
+        "completed_milestones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "next_step": {
+          "type": "string"
         }
       },
       "required": [
@@ -633,6 +643,39 @@
         },
         "feedback": {
           "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "lane": {
+          "enum": [
+            "goal",
+            "curiosity",
+            "discovery"
+          ]
+        },
+        "resource_title": {
+          "type": "string"
+        },
+        "cover": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recommendation_id": {
+          "type": "string",
+          "pattern": "^rec-[A-Za-z0-9_-]+$"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "related_interests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^mem-[A-Za-z0-9_-]+$"
+          }
         }
       },
       "required": [
@@ -1967,6 +2010,117 @@
               },
               "required": [
                 "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "goal.milestone_completed"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "milestone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "milestone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "enum": [
+                "obsidian",
+                "restie-deskpet",
+                "obsidian-deskpet",
+                "muse"
+              ]
+            },
+            "type": {
+              "const": "goal.next_step_set"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "next_step": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "next_step"
               ],
               "additionalProperties": false
             }

@@ -22,6 +22,8 @@ export type SecondBrainAPI={
  sendFeedback(recId:string,kind:Feedback):Promise<void>;
  suggestActivities(options:{minutes:Minutes;mode?:NextMode;energy?:Activity['energy']}):Promise<Activity[]>;
  recordActivity(actId:string,outcome:'accepted'|'dismissed'|'completed'|'added_to_today',feedback?:string):Promise<void>;
+ setNextStep(goalId:string,text:string):Promise<void>;
+ completeMilestone(goalId:string,milestone:string):Promise<void>;
  getMemory(options?:{kind?:Memory['kind']}):Memory[];
  updateMemory(record:Pick<Memory,'id'>&Partial<Pick<Memory,'statement'|'status'|'profile'>>):Promise<void>;
  on(event:BrainEvent,cb:(payload?:unknown)=>void):()=>void;
@@ -41,6 +43,8 @@ export function createAPI(brain:Brain):SecondBrainAPI{
   sendFeedback:async(id,kind)=>{check(brain.visible(id),'Unknown recommendation');check(['interested','not_interested','already_done','in_progress','more_like_this','less_like_this','hide'].includes(kind),'Unknown feedback');await brain.feedback(id,kind);},
   suggestActivities:async({minutes,mode='surprise',energy=null})=>{check([5,15,30,60,120].includes(minutes),'minutes must be 5, 15, 30, 60 or 120');return structuredClone(await brain.suggest({minutes,mode,energy}));},
   recordActivity:async(id,outcome,feedback='')=>{check(brain.state.activities.some(a=>a.id===id),'Unknown activity');if(outcome==='added_to_today')await brain.addToToday(id);else await brain.record(id,outcome,feedback);},
+  setNextStep:async(id,text)=>{check(context().goals.some(g=>g.id===id),'Unknown goal');check(typeof text==='string'&&text.length<=500,'Next step must be at most 500 characters');await brain.commit([{type:'goal.next_step_set',ref:id,data:{next_step:text}}]);},
+  completeMilestone:async(id,milestone)=>{check(context().goals.some(g=>g.id===id),'Unknown goal');await brain.commit([{type:'goal.milestone_completed',ref:id,data:{milestone}}]);},
   getMemory:({kind}={})=>structuredClone(brain.safeMemory(kind)),
   updateMemory:async patch=>{
    const m=brain.safeMemory().find(x=>x.id===patch.id);check(!!m,'Unknown memory record');

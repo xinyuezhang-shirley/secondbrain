@@ -22,3 +22,23 @@ it('consolidates the actual companion offline event and keeps accepted activitie
   expect((await store.readContext()).what_next).toHaveLength(0);
  }finally{await fs.rm(root,{recursive:true,force:true});}
 });
+
+it('consolidates milestone confirmations from both pets without duplicate accomplishments or invented progress',async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'brain-milestone-'));
+ try{
+  const store=new BrainStore(root,randomUUID());await store.initialize();
+  await store.upgradeCompanionContract();await store.upgradeCompanionContract();
+  expect((await fs.readdir(path.join(root,'Personal System/System/backups'))).length).toBe(1);
+  const g=(await store.readState()).goals.find(g=>g.months.length)!;
+  const key=`${g.months[0].month}:${g.months[0].exercises[0].trim()}`;
+  const app={plugins:{plugins:{}},vault:{adapter:{getBasePath:()=>root,read:(p:string)=>fs.readFile(path.join(root,p),'utf8')}}};
+  await new SecondBrainBridge(app).nextStep(g.id,'Annotate only the deductions on one sample paycheck.');await store.run();
+  expect((await store.readContext()).goals.find(x=>x.id===g.id)?.next_step).toBe('Annotate only the deductions on one sample paycheck.');
+  await new SecondBrainBridge(app).milestone(g.id,key);
+  await store.event('goal.milestone_completed',g.id,{milestone:key});await store.run();
+  let state=await store.readState();expect(state.goals.find(x=>x.id===g.id)?.completed_milestones).toEqual([key]);expect(state.accomplishments).toHaveLength(1);
+  expect(state.goals.find(x=>x.id===g.id)?.status).toBe('active');
+  await store.event('goal.milestone_completed',g.id,{milestone:'1:Invented milestone'});await store.run();state=await store.readState();expect(state.accomplishments).toHaveLength(1);
+  expect(await fs.readFile(path.join(root,g.note),'utf8')).toContain('- [x] '+g.months[0].exercises[0]);
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});

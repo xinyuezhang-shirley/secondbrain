@@ -5,10 +5,10 @@ import {AIUnavailable} from './discovery/claude';
 import {DiscoveryService,visibleRecommendation,type Feedback} from './discovery/service';
 import {learnFromNotes,memoryOps,type Change,type IndexPort,type NoteSource} from './memory/memory';
 import {goalOps,currentObjective} from './goals/goals';
-import {suggest,projectNotes,toActivity,appendTask,type Request} from './next/next';
+import {suggest,localSuggestions,projectNotes,toActivity,appendTask,type Request} from './next/next';
 export type NotePort={notes:()=>Promise<(NoteSource&{mtime:number})[]>;processInbox:(fn:(text:string)=>string)=>Promise<void>};
 export type BrainEvent='change'|'activities'|'shelf';
-export const API_VERSION='1.0.0';
+export const API_VERSION='1.1.0';
 
 /** Everything the views and the deskpet API share. No Obsidian imports, so it runs in tests. */
 export class Brain{
@@ -30,6 +30,15 @@ export class Brain{
  // Goals
  goals(active?:boolean):Goal[]{return this.state.goals.filter(g=>active===undefined||(g.status==='active')===active);}
  objectives(now=new Date()){return contextFor(this.state,now.toISOString(),0).goals.flatMap(g=>{const o=currentObjective(g,now);return o?[{goal_id:g.id,goal:g.title,label:o.label,upcoming:o.upcoming,month:o.month}]:[];});}
+ // Maintain a small deterministic pool locally; never call a provider during startup/ticks.
+ async preparePool(){
+  if(this.service.readOnly||this.state.settings.paused)return;
+  const c=contextFor(this.state,new Date().toISOString(),0);if(c.what_next.length>=5)return;
+  const items=localSuggestions(this.state,{minutes:15,mode:'surprise',energy:null},true);
+  const existing=new Set(this.state.activities.map(a=>a.title));
+  const acts=items.filter(a=>!existing.has(a.title)).slice(0,5-c.what_next.length).map(a=>toActivity(a));
+  if(acts.length)await this.commit(acts.map(a=>({type:'activity.suggested',ref:a.id,data:{activity:a}})));
+ }
  // What Next
  async suggest(req:Request):Promise<Activity[]>{
   return this.work(async()=>{

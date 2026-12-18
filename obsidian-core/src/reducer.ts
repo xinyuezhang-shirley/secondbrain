@@ -1,5 +1,6 @@
 import type { BrainEvent, State, Memory, Goal, Activity, Recommendation, Settings } from './types';
 import { createHash } from 'node:crypto';
+import { milestoneKey } from './goals/goals';
 import { validate } from './schema';
 const terminal=new Set(['not_interested','finished','hidden']);
 export const statementKey=(s:string)=>s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -60,6 +61,13 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     g.updated=e.at;if(goal)g.created=goal.created;state.goals=state.goals.filter(x=>x.id!==g.id);state.goals.push(g);break;
    }
    case 'goal.deleted':state.goals=state.goals.filter(g=>g.id!==e.ref);break;
+   case 'goal.next_step_set':if(!goal){deferred.push(e.id);break;}goal.next_step=(d.next_step as string).trim();goal.updated=e.at;break;
+   case 'goal.milestone_completed':{
+    if(!goal){deferred.push(e.id);break;}
+    const key=d.milestone as string,exercise=goal.months.flatMap(m=>m.exercises.map(title=>({key:milestoneKey(m.month,title),title}))).find(x=>x.key===key);
+    if(!exercise){rejected[e.id]='Unknown milestone';break;}
+    if(!(goal.completed_milestones??[]).includes(key)){goal.completed_milestones=[...(goal.completed_milestones??[]),key];goal.updated=e.at;complete(e,exercise.title,goal.id,goal.sensitive,goal.source_notes);}break;
+   }
    case 'goal.progress':if(!goal){deferred.push(e.id);break;}goal.progress=d.progress as string;goal.updated=e.at;if(d.completed){goal.status='completed';complete(e,goal.title,goal.id,goal.sensitive,goal.source_notes);}break;
    case 'hobby.status_changed':{
     const h=state.hobbies.find(h=>h.id===e.ref);if(!h){deferred.push(e.id);break;}h.status=d.status as typeof h.status;h.updated=e.at;break;
@@ -109,7 +117,9 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
    }
    case 'activity.accepted':case 'activity.dismissed':case 'activity.completed':{
     if(!act){deferred.push(e.id);break;}
+    if(act.status==='completed')break;
     act.status=e.type.split('.')[1] as Activity['status'];act.feedback=(d.feedback as string)??'';act.updated=e.at;
+    if(act.status==='completed'||act.status==='dismissed'){memory(e,`${act.status==='completed'?'Completed':'Not today'}: ${act.title}`,'feedback','activities','enjoyment',1,act.sensitive);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m){m.evidence.push(...act.evidence);if(act.status==='dismissed')m.status='temporary';}}
     if(act.status==='completed')complete(e,act.title,act.related_goals[0]??null,act.sensitive,act.evidence);break;
    }
    case 'settings.updated':state.settings=structuredClone(d.settings as Settings);break;
@@ -118,13 +128,14 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
  // Deletion is stronger than replay/import and removes derived outputs that mention the source.
  const removed=new Set(state.deleted_ids);
  state.memory=state.memory.filter(m=>!removed.has(m.id)&&!isSuppressed(state,m.statement));
+ const removedRecs=new Set(state.recommendations.filter(r=>r.related_interests.some(id=>removed.has(id))).map(r=>r.id));
  for(const r of state.recommendations)if(r.related_interests.some(id=>removed.has(id))){
   r.title='Removed after memory deletion';r.creator='';r.description='';r.reason='Source memory deleted';r.related_interests=[];r.related_goals=[];r.evidence=[];r.cover=null;r.url=null;r.pinned=false;r.status='hidden';r.feedback='';
  }
 
  const surviving=new Set(state.recommendations.filter(r=>!terminal.has(r.status)).map(r=>r.id));
  for(const c of Object.keys(state.shelves))state.shelves[c]=state.shelves[c].filter(id=>surviving.has(id));
- for(const a of state.activities)if(a.evidence.some(id=>removed.has(id))){a.title='Removed after memory deletion';a.target=null;a.evidence=[];a.related_goals=[];a.status='dismissed';a.feedback='';}
+ for(const a of state.activities)if(a.evidence.some(id=>removed.has(id))||(a.related_interests??[]).some(id=>removed.has(id))||(a.recommendation_id&&removedRecs.has(a.recommendation_id))){a.headline='';a.reason='';a.cover=null;a.resource_title='';a.related_interests=[];a.title='Removed after memory deletion';a.target=null;a.evidence=[];a.related_goals=[];a.status='dismissed';a.feedback='';}
  return {state,deferred,rejected};
 }
 export function identity(r:Recommendation):string {return r.verification.external_id?`${r.verification.provider}:${r.verification.external_id}`:`${r.category}:${r.url??statementKey(r.title)}`;}

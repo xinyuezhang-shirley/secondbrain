@@ -97,6 +97,7 @@ export default class SecondBrainPlugin extends Plugin{
  asset(name:string){const dir=this.manifest.dir;return dir?this.app.vault.adapter.getResourcePath(normalizePath(`${dir}/assets/${name}`)):null;}
  async onload(){
   this.data={...DEFAULTS,...(await this.loadData()??{})};
+  this.registerObsidianProtocolHandler('second-brain',params=>{const mode=params.view;if(mode&&Object.hasOwn(MODES,mode))void this.activate(mode as Mode);if(params.action==='today'&&params.activity&&this.api)void this.api.recordActivity(params.activity,'added_to_today').catch(e=>this.error(e));});
   this.registerView(VIEW_TYPE,leaf=>new ArchiveView(leaf,this));
   for(const [mode,{name,icon}] of Object.entries(MODES) as [Mode,{name:string;icon:string}][]){
    this.addRibbonIcon(icon,`Second Brain: ${name.toLowerCase()}`,()=>this.activate(mode));
@@ -121,6 +122,7 @@ export default class SecondBrainPlugin extends Plugin{
    const secrets=():Secrets|undefined=>(this.app as App&{secretStorage?:Secrets}).secretStorage;
    const service=new DiscoveryService(store,new ClaudeClient(secrets,()=>this.data.model),new Catalog(port),new Library(port));
    await service.load();
+   if(!service.readOnly)await store.upgradeCompanionContract();
    this.brain=new Brain(service,{notes:async()=>this.app.vault.getMarkdownFiles().map(f=>({path:f.path,mtime:f.stat.mtime,read:()=>this.app.vault.cachedRead(f)})),processInbox:fn=>port.processInbox(fn)},indexPort(vault));
    this.api=createAPI(this.brain);
    await this.importInterests();
@@ -138,7 +140,7 @@ export default class SecondBrainPlugin extends Plugin{
  }
  async tick(loud=false){
   if(!this.service)return;
-  try{await this.service.tick();if(loud)new Notice('Events consolidated.');}
+  try{await this.service.tick();await this.brain?.preparePool();if(loud)new Notice('Events consolidated.');}
   catch(e){console.warn('Second Brain consolidation',e);if(loud)this.error(e);}
  }
  private async togglePause(){

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 1},
+    "revision": {"const": 1},
+    "api_version": {"const": "1.1.0"},
+    "upgraded_at": {"type": "string", "format": "date-time"},
+    "backup": {"type": "string"}
+  },
+  "required": ["schema_version", "revision", "api_version", "upgraded_at", "backup"],
+  "additionalProperties": false
+}

@@ -152,6 +152,14 @@ export class BrainStore {
   // Explicit call from the current owner only; pets must be stopped and sync complete before transfer.
   await this.requireWriter();await this.locked(async()=>{await this.recover();const w=await this.json('System/writer.json');if(w.device_id!==expectedOwner)throw Error('Owner changed');const next={...w,device_id:newOwner,epoch:w.epoch+1,updated:at};validate('writer-file',next);await this.atomic('System/writer.json',next);});
  }
+ /** Additive contract upgrade: preserve the pre-upgrade canonical files before new fields/events are written. */
+ async upgradeCompanionContract():Promise<void>{
+  await this.requireWriter();
+  const marker='System/companion-contract.json';
+  try{if((await this.json(marker)).revision>=1)return;}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
+  const backup=await this.backupBeforeMigration();
+  await this.atomic(marker,{schema_version:1,revision:1,api_version:'1.1.0',upgraded_at:new Date().toISOString(),backup:backup.split('/').pop()});
+ }
  async backupBeforeMigration(at=new Date().toISOString()):Promise<string>{
   await this.requireWriter();return this.locked(async()=>{
    await this.recover();const name=at.replaceAll(':','-')+'-'+randomUUID();const dest=await this.safe('System/backups/'+name);await fs.mkdir(dest,{recursive:true});
