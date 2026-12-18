@@ -105,3 +105,5 @@ Asset pipeline, notebook UI (`mycoto://` tabs), privacy layer.
 The corkboard now has **Second Brain · goals & what next**. It reads Personal System/Context/context.json, shows shared goals and saved activities, and publishes explicit outcomes under Events/restie-deskpet/. It works while Obsidian is closed; changes are consolidated when Second Brain next runs. It does not generate new AI suggestions itself.
 
 When a shared snapshot is available, MycotoCharacter.context uses its permission-filtered personal context and VaultBrain skips the old scan and inferred-interest/stuck-guess offers. Existing local promises, milestones, keepsakes and history are preserved, not silently converted or deleted. See ../shared/PET-INTEGRATION.md for the tested bridge and remaining legacy migration boundary.
+
+The shared panel now offers My journey / What next, compact and expanded sizes, real milestone confirmation, next-step editing, cached activities, local artwork, and explicit Today/refresh deep links into the core. See shared/INTEGRATION.md for the 1.1 additions.

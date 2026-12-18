@@ -43,3 +43,13 @@ The core snapshot now includes accepted as well as suggested activities in its b
 - The compiled, ad-hoc-signed native app is staged at `restie-deskpet/outputs/second-brain-build/Mycoto.app` (ignored by git), separately from the currently running Mycoto.app. Do not quit/restart Obsidian, reload Copilot, or overwrite pet memory stores as part of rollout.
 
 The changes are source/build changes. Installed plugin files and running applications are not automatically replaced or restarted by these tests or this checkpoint.
+
+## Experience redesign — 0.5.0 / companion 0.4.0
+
+Goals now highlight the current or explicitly upcoming learning journey, show real exercise completion and deliverables, expand for details, and accept an explicit next step without opening a note. Practices remain separate. Both pets can confirm real milestones and queue edits through the shared event contract. The native panel retains hobby controls and provides expandable browsing.
+
+What Next reads five prepared choices immediately, with optional filters and explicit refresh. The Obsidian bubble has distinct activity categories, local resource covers when available, contextual headings, compact navigation, expandable width and actions inside each card. It uses the existing character and palette. The native pet uses its existing room panel styling and the same shared activities.
+
+Validation used a **copy** of the live permission-filtered snapshot (18 goals, 18 interests, no pins, no existing activities or accomplishments) to exercise the actual renderer. The copy and screenshots are ignored artifacts, never committed. It produces five local choices without a provider call. Browser checks cover immediate choices, no AI call on opening, resource opening, completion, and no horizontal overflow at 340/390/800px. Do not manufacture covers or accomplishments for an empty catalog.
+
+Remaining data limitation: projects without a recorded next step show that honestly and offer an editor. Scene-specific writing suggestions require an explicit Claude refresh reading permitted project notes. Native refresh and task capture open Obsidian; they cannot run the owner plugin while Obsidian is closed.

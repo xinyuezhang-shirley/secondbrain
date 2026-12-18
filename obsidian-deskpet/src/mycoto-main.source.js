@@ -318,6 +318,8 @@ module.exports=class MycotoPlugin extends Plugin {
   async handle(action,p){
     const vault=this.app.vault;
     switch(action){
+      case 'brain-next-step':return this.secondBrain.nextStep(p.id,p.text);
+      case 'brain-milestone':return this.secondBrain.milestone(p.id,p.key);
       case 'brain-context':return this.secondBrain.read();
       case 'brain-suggest':return this.secondBrain.suggest(p);
       case 'brain-record':return this.secondBrain.record(p.id,p.outcome);

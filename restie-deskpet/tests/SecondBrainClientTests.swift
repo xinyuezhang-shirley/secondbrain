@@ -6,7 +6,7 @@ import Foundation
   try fm.createDirectory(at:root.appendingPathComponent("Personal System/Context"),withIntermediateDirectories:true)
   defer { try? fm.removeItem(at:root) }
   let fixture = #"""
-  {"schema_version":1,"generated_at":"2026-12-17T20:00:00Z","paused":false,"goals":[{"id":"goal-finance","title":"Finance","year":2027,"sensitive":false,"months":[{"month":1,"objective":"Understand paycheck"}]},{"id":"goal-private","title":"PRIVATE","sensitive":true}],"what_next":[{"id":"act-draw","title":"Draw a leaf","minutes":15,"mode":"make","related_goals":[],"status":"accepted"},{"id":"act-private","title":"PRIVATE","minutes":5,"sensitive":true}],"interests":[{"statement":"Likes drawing","sensitive":false}],"diary":"PRIVATE"}
+  {"schema_version":1,"generated_at":"2026-12-17T20:00:00Z","paused":false,"goals":[{"id":"goal-finance","title":"Finance","year":2027,"sensitive":false,"months":[{"month":1,"objective":"Understand paycheck","exercises":["Annotate one sample paycheck"],"deliverable":"A money map"}]},{"id":"goal-private","title":"PRIVATE","sensitive":true}],"what_next":[{"id":"act-draw","title":"Draw a leaf","minutes":15,"mode":"make","related_goals":[],"status":"accepted"},{"id":"act-private","title":"PRIVATE","minutes":5,"sensitive":true}],"interests":[{"statement":"Likes drawing","sensitive":false}],"diary":"PRIVATE"}
   """#
   let object = try JSONSerialization.jsonObject(with: Data(fixture.utf8)) as! [String: Any]
   let bytes=try JSONSerialization.data(withJSONObject:object)
@@ -17,6 +17,11 @@ import Foundation
   assert(snapshot.goals[0].objective=="Upcoming: Understand paycheck")
   assert(!client.contextText()!.contains("PRIVATE"))
   assert(client.choices(minutes:5,mode:"make").isEmpty)
+  assert(snapshot.goals[0].steps.count==1 && !snapshot.goals[0].steps[0].done)
+  assert(snapshot.goals[0].nextStep=="Annotate one sample paycheck")
+  try client.completeMilestone(goal:snapshot.goals[0],key:snapshot.goals[0].steps[0].key)
+  try client.nextStep(goal:snapshot.goals[0].id,text:"Write down one paycheck question")
+  let unchanged=try Data(contentsOf:context);assert(unchanged==bytes)
   let action=snapshot.activities[0]
   let event=try client.record(activity:action,outcome:"completed",now:now)
   let original=try Data(contentsOf:event)

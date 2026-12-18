@@ -1,3 +1,5 @@
+Latest: 0.4.0 adds immediate cached What Next choices, expandable journeys, milestone confirmation, next-step editing and compact/expanded browsing. Requires core 0.5.0 for the new events. See [the experience contract](../shared/INTEGRATION.md#companion-experience-contract-core-050-api-110).
+
 # Mycoto — Second Brain bridge
 
 The companion now has **Long-term goals** and **What next** in place of the unused Idea and Ask menu slots. It uses Second Brain’s versioned API while available and reads the saved context otherwise. Suggestions run only after you ask. Offline Start/Done/Not today actions are queued as immutable events; Add to today requires the core plugin.

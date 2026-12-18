@@ -478,26 +478,34 @@ function menuCalendarHint() {
   return cal.events.length ? 'Done for today' : 'A clear day';
 }
 let brainData = null;
-let brainBusy = false;
-let brainMinutes = 15, brainMode = 'surprise', brainEnergy = null;
+let brainBusy = false, brainExpanded = false;
+let brainMinutes = 0, brainMode = 'surprise', brainEnergy = null;
+const expandedGoals=new Set();
 async function loadBrain() {
   brainData = await api('brain-context');
   if (open && ['goals','next'].includes(mode)) render();
 }
 function brainHeader(title) {
-  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow">${esc(title)}</span><button class="quiet" data-action="brain-open" type="button">Open brain</button></div>`;
+  return `<div class="bar"><button class="back" data-action="menu" aria-label="Back to menu">‹</button><span class="grow">${esc(title)}</span><button class="quiet" data-action="brain-expand" aria-label="${brainExpanded?'Compact':'Expand'} companion">${brainExpanded?'↙':'↗'}</button><button class="quiet" data-action="brain-open">Obsidian ↗</button></div>`;
+}
+function goalCard(g,featured=false){
+ const o=brainData.objectives.find(o=>o.goal_id===g.id),month=g.months?.find(m=>m.month===o?.month),steps=(month?.exercises||[]).map(title=>({title,key:month.month+':'+title.trim(),done:(g.completed_milestones||[]).includes(month.month+':'+title.trim())}));
+ const next=g.next_step||steps.find(x=>!x.done)?.title;
+ const kind=g.type==='practice'?'Ongoing practice':g.type==='exploration'?'Open exploration':g.type==='creative_project'?'Creative project':'Journey';
+ return `<details class="brain-card journey ${featured?'featured':''}" data-goal="${esc(g.id)}" ${featured||expandedGoals.has(g.id)?'open':''}><summary><span class="eyebrow">${esc(o?(o.upcoming?'Upcoming · ':'')+new Date(o.year||new Date().getFullYear(),(o.month||1)-1).toLocaleDateString(undefined,{month:'long',year:'numeric'}):kind)}</span><h3>${esc(g.title)}</h3><p>${esc(featured?o?.objective||'':next?'Next: '+next:o?.objective||g.progress||(g.type==='practice'?'Keep a rhythm that fits your life.':'No next step recorded yet.'))}</p></summary><div class="journey-body">${o&&!featured?`<p>${esc(o.objective)}</p>`:''}${g.progress?`<p>${esc(g.progress)}</p>`:''}${steps.length?`<small>${steps.filter(x=>x.done).length} of ${steps.length} planned steps completed</small><progress max="${steps.length}" value="${steps.filter(x=>x.done).length}"></progress>${steps.map(x=>`<button class="milestone ${x.done?'done':''}" data-action="brain-milestone" data-id="${esc(g.id)}" data-key="${esc(x.key)}" ${x.done?'disabled':''}>${x.done?'✓':'○'} ${esc(x.title)}</button>`).join('')}`:''}${month?.deliverable?`<p class="curator">Working toward: ${esc(month.deliverable)}</p>`:''}${month?.what_i_learned?`<p>What I learned: ${esc(month.what_i_learned)}</p>`:''}<details class="edit-step"><summary>${g.next_step?'Edit next step':'Choose a next step'}</summary><textarea data-step-input="${esc(g.id)}" maxlength="500" rows="2" aria-label="Next step for ${esc(g.title)}">${esc(g.next_step||'')}</textarea><button class="quiet" data-action="brain-next-step" data-id="${esc(g.id)}">Save next step</button></details><button class="quiet" data-action="brain-note" data-target="${esc(g.note||'')}">View full plan ↗</button></div></details>`;
 }
 function goalsHtml() {
-  const d=brainData;
-  if(!d)return brainHeader('Long-term goals')+'<p class="empty">Reading your saved goals…</p>';
-  if(!d.available)return brainHeader('Long-term goals')+`<p class="empty">${esc(d.message)}</p>`;
-  const goals=d.goals.map(g=>{const o=d.objectives.find(o=>o.goal_id===g.id);return `<article class="brain-card"><b>${esc(g.title)}</b><p>${o?esc((o.upcoming?'Upcoming: ':'This month: ')+o.objective):esc(g.type==='practice'?'Ongoing practice':g.status)}</p><button class="quiet" data-action="brain-note" data-target="${esc(g.note||'')}" type="button">Open note</button></article>`;}).join('');
-  return brainHeader('Long-term goals')+`<div class="brain-scroll">${d.message?`<p class="empty">${esc(d.message)}</p>`:''}${goals||'<p class="empty">No shared goals yet.</p>'}${d.accomplishments?.length?'<h4>Recent accomplishments</h4>'+d.accomplishments.map(a=>`<p>${esc(a.title)}</p>`).join(''):''}</div>`;
+ const d=brainData;if(!d)return brainHeader('My journey')+'<p class="empty">Reading your saved goals…</p>';
+ if(!d.available)return brainHeader('My journey')+`<p class="empty">${esc(d.message)}</p>`;
+ const featured=d.goals.find(g=>d.objectives.some(o=>o.goal_id===g.id&&!o.upcoming))||d.goals.find(g=>d.objectives.some(o=>o.goal_id===g.id));
+ const groups=[['Creative projects',['creative_project']],['Learning & exploration',['learning','exploration','experience']],['Life & career',['outcome','life_admin']],['Everyday practices',['practice']]];
+ return brainHeader('My journey')+`<div class="brain-scroll">${featured?goalCard(featured,true):''}${groups.map(([label,types])=>{const gs=d.goals.filter(g=>g!==featured&&types.includes(g.type));return gs.length?`<h4>${label}</h4>${gs.slice(0,3).map(g=>goalCard(g)).join('')}${gs.length>3?`<details class=other-goals><summary>${gs.length-3} more</summary>${gs.slice(3).map(g=>goalCard(g)).join('')}</details>`:''}`:'';}).join('')}<h4>Recent accomplishments</h4>${d.accomplishments?.length?d.accomplishments.map(a=>`<p class="achievement">✓ ${esc(a.title)}</p>`).join(''):'<p class="empty">Your completed steps will gather here.</p>'}${d.message?`<p class="empty">${esc(d.message)}</p>`:''}</div>`;
 }
 function nextHtml() {
-  const d=brainData;
-  const items=(d?.activities||[]).map(a=>`<article class="brain-card"><p>${esc(a.title)}</p><small>${esc(a.minutes)} min${a.status==='accepted'?' · started':''}</small><div class="row"><button class="primary" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="accepted" type="button">Start</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="added_to_today" type="button" ${d?.online?'':'disabled'}>Today</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="completed" type="button">Done</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="dismissed" type="button">Not today</button></div></article>`).join('');
-  return brainHeader('What next')+`<div class="brain-filters"><label>Time<select id="brain-minutes">${[5,15,30,60,120].map(n=>`<option value="${n}" ${n===brainMinutes?'selected':''}>${n===120?'120+':n} min</option>`).join('')}</select></label><label>Mode<select id="brain-mode">${[['surprise','Surprise me'],['learn','Learn'],['make','Make'],['relax','Rest'],['revisit','Old hobby'],['goal','Toward a goal'],['move','Move'],['new','Something new']].map(([v,t])=>`<option value="${v}" ${v===brainMode?'selected':''}>${t}</option>`).join('')}</select></label><label>Energy<select id="brain-energy">${[['','Any'],['low','Low'],['medium','Medium'],['high','High']].map(([v,t])=>`<option value="${v}" ${(brainEnergy||'')===v?'selected':''}>${t}</option>`).join('')}</select></label></div><button class="primary" data-action="brain-suggest" type="button" ${brainBusy||d?.paused?'disabled':''}>${brainBusy?'Thinking…':d?.online?'Suggest activities':'Show saved choices'}</button><div class="brain-scroll">${d?.paused?'<p class="empty">Suggestions are paused in Second Brain.</p>':items||'<p class="empty">Choose a time, then ask for suggestions.</p>'}${d?.message?`<p class="empty">${esc(d.message)}</p>`:''}</div>`;
+ const d=brainData,labels={goal:'Work toward a goal',curiosity:'Follow your curiosity',discovery:'Try something different'};
+ const choices=(d?.activities||[]).filter(a=>(!brainMinutes||a.minutes<=brainMinutes)&&(brainMode==='surprise'||a.mode===brainMode)&&(!brainEnergy||!a.energy||a.energy===brainEnergy));
+ const items=choices.map(a=>`<article class="brain-card activity ${esc(a.lane||'curiosity')}"><div class="eyebrow">${labels[a.lane]||labels.curiosity} <span>· ${esc(a.minutes)} min</span></div>${a.cover_url?`<img class="mini-cover" src="${esc(a.cover_url)}" alt="">`:''}<h3>${esc(a.headline||a.title)}</h3>${a.headline&&a.headline!==a.title?`<p>${esc(a.title.startsWith(a.headline)?a.title.slice(a.headline.length).replace(/^[.;]\s*/,''):a.title)}</p>`:''}${a.reason?`<p class="curator">${esc(a.reason)}</p>`:''}${a.resource_title?`<small>↗ ${esc(a.resource_title)}</small>`:''}<div class="row"><button class="primary" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="accepted">${a.status==='accepted'?'Continue':'Start'}${a.target?' ↗':''}</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="completed">Done</button><details class="activity-more"><summary aria-label="More activity actions">•••</summary><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="accepted">Save for later</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="added_to_today" ${d?.online?'':'disabled'}>Add to today</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="dismissed">Not today</button></details></div></article>`).join('');
+ return brainHeader('A little free time?')+`<div class="time-chips" aria-label="Optional time filter">${[0,5,15,30,60].map(n=>`<button data-action="brain-time" data-minutes="${n}" aria-pressed="${brainMinutes===n}">${n?n===60?'1 hour':n+' min':'Any time'}</button>`).join('')}</div><details class="optional-filters"><summary>Energy & mood</summary><div class="brain-filters"><label>Energy<select id="brain-energy"><option value="">Any energy</option>${['low','medium','high'].map(v=>`<option ${v===brainEnergy?'selected':''}>${v}</option>`).join('')}</select></label><label>Mood<select id="brain-mode">${[['surprise','Anything'],['learn','Learn'],['make','Make'],['relax','Rest'],['goal','A goal'],['new','Something new']].map(([v,t])=>`<option value="${v}" ${brainMode===v?'selected':''}>${t}</option>`).join('')}</select></label></div></details><div class="brain-scroll activity-grid">${d?.paused?'<p class="empty">Suggestions are paused.</p>':items||`<p class="empty">${!d?'Gathering your saved choices…':d.available?'No saved choices match right now. Try another time or refresh.':d.message}</p>`}</div><div class="row brain-refresh"><button class="quiet" data-action="brain-suggest" ${brainBusy||d?.paused||!d?.online?'disabled':''}>${brainBusy?'Finding something…':'↻ Refresh choices'}</button></div>`;
 }
 function menuHtml() {
   return `<div class="actions"><button type="button" data-action="task"><b>Tasks</b><small>${esc(todayName())}’s plan</small></button><button type="button" data-action="calendar"><b>Calendar</b><small>${esc(menuCalendarHint())}</small></button><button type="button" data-action="diary"><b>Diary</b><small>Write today down</small></button><button type="button" data-action="dream"><b>Dream</b><small>Before it fades</small></button><button type="button" data-action="goals"><b>Long-term goals</b><small>Projects & monthly objectives</small></button><button type="button" data-action="next"><b>What next</b><small>Choose something for now</small></button></div><input id="find" type="search" placeholder="Find a note…" autocomplete="off" aria-label="Find a note"><div id="found"></div>`;
@@ -521,6 +529,7 @@ function render() {
 
 function syncChrome() {
   document.body.classList.toggle('is-open', open);
+  document.body.classList.toggle('brain-expanded',brainExpanded&&['goals','next'].includes(mode));
   document.body.classList.toggle('cal-week', open && mode === 'calendar' && calView === 'week' && !!cal?.configured);
 }
 function openBubble(next) {
@@ -533,7 +542,7 @@ function openBubble(next) {
   syncChrome();
   calForget = false;
   calView = 'day';
-  const lines = { menu: menuLine(), task: `Here is ${todayName()}.`, calendar: cal ? calendarLine() : 'Let me look at your day.', diary: 'Tell me about today.', dream: 'Tell me before it fades.', idea: 'I will hold onto this.', ask: 'I am listening.' };
+  const lines = { goals:'Let’s see where you’re headed.', next:'Something for this moment.', menu: menuLine(), task: `Here is ${todayName()}.`, calendar: cal ? calendarLine() : 'Let me look at your day.', diary: 'Tell me about today.', dream: 'Tell me before it fades.', idea: 'I will hold onto this.', ask: 'I am listening.' };
   say(lines[mode] || menuLine(), moods[mode] || '星星眼', 'status');
   render();
   api('float').catch(() => {});
@@ -683,22 +692,26 @@ async function onClick(e) {
   try {
     if (action === 'menu') { lastSaved = ''; openBubble('menu'); return; }
     if (['task', 'calendar', 'diary', 'dream', 'idea', 'ask', 'goals', 'next'].includes(action)) { lastSaved = ''; openBubble(action); return; }
+    if (action === 'brain-expand') { brainExpanded=!brainExpanded;render();return; }
+    if (action === 'brain-time') { brainMinutes=Number(btn.dataset.minutes);render();return; }
+    if (action === 'brain-next-step') { const text=[...panel.querySelectorAll('[data-step-input]')].find(el=>el.dataset.stepInput===btn.dataset.id).value;const result=await api('brain-next-step',{id:btn.dataset.id,text});say(result.queued?'Next step queued for Obsidian.':'Next step saved.','星星眼','reaction');await loadBrain();return; }
+    if (action === 'brain-milestone') { btn.disabled=true;const result=await api('brain-milestone',{id:btn.dataset.id,key:btn.dataset.key});say(result.queued?'Step saved for Obsidian.':'A step worth remembering.','爱心眼','reaction');await loadBrain();return; }
     if (action === 'brain-open') return await api('brain-open', {mode: mode==='goals'?'goals':'next'});
     if (action === 'brain-note') return await api('brain-open-target', {target:btn.dataset.target});
     if (action === 'brain-suggest') {
-      brainMinutes=Number($('#brain-minutes').value);brainMode=$('#brain-mode').value;brainEnergy=$('#brain-energy').value||null;
+
       brainBusy=true;render();
-      try { brainData=await api('brain-suggest',{minutes:brainMinutes,mode:brainMode,energy:brainEnergy}); }
+      try { brainData=await api('brain-suggest',{minutes:brainMinutes||15,mode:brainMode,energy:brainEnergy}); }
       finally { brainBusy=false;if(mode==='next')render(); }
       return;
     }
     if (action === 'brain-act') {
       btn.disabled=true;
       const result=await api('brain-record',{id:btn.dataset.id,outcome:btn.dataset.outcome});
-      if(btn.dataset.outcome==='accepted'&&result.target)await api('brain-open-target',{target:result.target});
+      if(btn.dataset.outcome==='accepted'&&result.target&&!btn.closest('.activity-more'))await api('brain-open-target',{target:result.target});
       say(result.queued?'Saved for the next time Second Brain opens.':btn.dataset.outcome==='completed'?'Recorded.':'Saved.','星星眼','reaction');
       if(['completed','dismissed'].includes(btn.dataset.outcome))brainData.activities=brainData.activities.filter(a=>a.id!==btn.dataset.id);
-      if(mode==='next')render();return;
+      const a=brainData.activities.find(a=>a.id===btn.dataset.id);if(a&&btn.dataset.outcome==='accepted')a.status='accepted';if(mode==='next')render();return;
     }
     if (action === 'promise-view') {
       e.preventDefault();
@@ -1152,3 +1165,6 @@ if (location.search.includes('preview') && !osWindow()) {
   document.body.style.background = '#9aa8b8';
   openBubble('menu');
 }
+
+panel.addEventListener('toggle',e=>{const id=e.target.dataset?.goal;if(id){if(e.target.open)expandedGoals.add(id);else expandedGoals.delete(id);}},true);
+panel.addEventListener('change',e=>{if(e.target.id==='brain-energy'){brainEnergy=e.target.value||null;render();}if(e.target.id==='brain-mode'){brainMode=e.target.value;render();}});

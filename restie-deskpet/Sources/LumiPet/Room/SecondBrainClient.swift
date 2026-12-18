@@ -4,11 +4,15 @@ import Darwin
 struct SharedBrainGoal {
     let id: String, title: String, status: String, note: String
     let objective: String?
+    var kind = "outcome", progress = "", nextStep = "", deliverable = ""
+    var steps: [(key: String, title: String, done: Bool)] = []
 }
 struct SharedBrainActivity {
     let id: String, title: String, mode: String, status: String
     let minutes: Int
     let target: String?
+    var headline = "", reason = "", lane = "curiosity", resource = ""
+    var cover: String? = nil
 }
 struct SharedBrainSnapshot {
     let generatedAt: String, paused: Bool
@@ -58,7 +62,13 @@ final class SecondBrainClient {
             let goalYear = g["year"] as? Int ?? 0
             let current = goalYear == year ? months.first { $0["month"] as? Int == month } : goalYear > year ? months.first : nil
             let objective = (current?["objective"] as? String).map { (goalYear > year ? "Upcoming: " : "This month: ") + $0 }
-            return SharedBrainGoal(id: id, title: title, status: g["status"] as? String ?? "active", note: g["note"] as? String ?? "", objective: objective)
+            var result = SharedBrainGoal(id: id, title: title, status: g["status"] as? String ?? "active", note: g["note"] as? String ?? "", objective: objective)
+            result.kind = g["type"] as? String ?? "outcome";result.progress = g["progress"] as? String ?? ""
+            let done = g["completed_milestones"] as? [String] ?? []
+            result.steps = (current?["exercises"] as? [String] ?? []).map { title in let key = "\(current?["month"] as? Int ?? 0):" + title.trimmingCharacters(in: .whitespacesAndNewlines);return (key,title,done.contains(key)) }
+            result.nextStep = g["next_step"] as? String ?? result.steps.first(where: { !$0.done })?.title ?? ""
+            result.deliverable = current?["deliverable"] as? String ?? ""
+            return result
         }
         let allowed = Set(goals.map(\.id))
         let activities: [SharedBrainActivity] = paused ? [] : activityRows.compactMap { a in
@@ -66,7 +76,11 @@ final class SecondBrainClient {
                   a["sensitive"] as? Bool != true, let title = a["title"] as? String,
                   let minutes = a["minutes"] as? Int, minutes > 0,
                   (a["related_goals"] as? [String] ?? []).allSatisfy({ allowed.contains($0) }) else { return nil }
-            return SharedBrainActivity(id: id, title: title, mode: a["mode"] as? String ?? "surprise", status: a["status"] as? String ?? "suggested", minutes: minutes, target: a["target"] as? String)
+            var result = SharedBrainActivity(id: id, title: title, mode: a["mode"] as? String ?? "surprise", status: a["status"] as? String ?? "suggested", minutes: minutes, target: a["target"] as? String)
+            result.headline = a["headline"] as? String ?? ""
+            result.reason = a["reason"] as? String ?? "";result.lane = a["lane"] as? String ?? ((a["related_goals"] as? [String] ?? []).isEmpty ? "curiosity" : "goal")
+            result.resource = a["resource_title"] as? String ?? "";result.cover = a["cover"] as? String
+            return result
         }
         let hobbies = (object["hobbies"] as? [[String: Any]] ?? []).compactMap { h -> (id: String, title: String, status: String)? in
             guard h["sensitive"] as? Bool != true, let id = h["id"] as? String, validID(id, prefix: "hobby"), let title = h["title"] as? String else { return nil }
@@ -79,7 +93,7 @@ final class SecondBrainClient {
 
     func choices(minutes: Int, mode: String) -> [SharedBrainActivity] {
         guard let s = refresh(), !s.paused else { return [] }
-        return Array(s.activities.filter { $0.minutes <= minutes && (mode == "surprise" || $0.mode == mode) && !recorded.contains($0.id) }.prefix(5))
+        return Array(s.activities.filter { (minutes == 0 || $0.minutes <= minutes) && (mode == "surprise" || $0.mode == mode) && !recorded.contains($0.id) }.prefix(5))
     }
 
     @discardableResult
@@ -102,6 +116,21 @@ final class SecondBrainClient {
         guard refresh()?.hobbies.contains(where: { $0.id == id }) == true,
               ["active", "curious", "dormant", "paused_on_purpose", "seasonal", "retired"].contains(status) else { throw Self.failure("Unknown hobby or status.") }
         return try publish(["schema_version": 1, "id": Self.ulid(now: now), "app": "restie-deskpet", "type": "hobby.status_changed", "at": Self.iso(now), "ref": id, "data": ["status": status]])
+    }
+
+    func nextStep(goal: String, text: String) throws {
+        guard text.count <= 500, refresh()?.goals.contains(where: { $0.id == goal }) == true else { throw Self.failure("Invalid next step.") }
+        _ = try publish(["schema_version": 1,"id": Self.ulid(),"app":"restie-deskpet","type":"goal.next_step_set","at": Self.iso(Date()),"ref": goal,"data":["next_step":text]])
+    }
+    func completeMilestone(goal: SharedBrainGoal, key: String) throws {
+        guard goal.steps.contains(where: { $0.key == key && !$0.done }) else { throw Self.failure("Unknown or already completed step.") }
+        let pendingKey = goal.id + ":" + key
+        if pending[pendingKey] == nil { let id = Self.ulid();pending[pendingKey] = (["schema_version": 1, "id": id, "app": "restie-deskpet", "type": "goal.milestone_completed", "at": Self.iso(Date()), "ref": goal.id, "data": ["milestone": key]],id) }
+        _ = try publish(pending[pendingKey]!.event)
+    }
+    func localCover(_ path: String?) -> URL? {
+        guard let path, path.hasPrefix("Attachments/Covers/"), let root = vault() else { return nil }
+        let url = root.appendingPathComponent(path);do { try safe(url,under: root);return url } catch { return nil }
     }
 
     func contextText() -> String? {

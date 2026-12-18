@@ -10,20 +10,31 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:800,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{
+ const populated=process.argv.includes('--populated')?JSON.parse(await readFile(new URL('../.artifacts/populated.json',import.meta.url),'utf8')):null;
+ await page.addInitScript((populated)=>{
   window.brainCalls=[];
-  const fixture={available:true,online:true,paused:false,goals:[{id:'goal-finance',title:'2027 Financial Literacy',type:'learning',status:'active',note:'Personal System/Goals/Finance.md'}],objectives:[{goal_id:'goal-finance',upcoming:true,objective:'Understand a paycheck'}],accomplishments:[],activities:[{id:'act-draw',title:'Draw a leaf and compare two shapes.',minutes:15,mode:'make',target:null,status:'suggested'}]};
-  window.__MYCOTO_BRAIN_FIXTURE=async(action,p)=>{window.brainCalls.push(action);if(action==='brain-context'||action==='brain-suggest')return structuredClone(fixture);if(action==='brain-record')return {queued:false,target:null};return true;};
- });
+  const fixture=populated||{available:true,online:true,paused:false,goals:[{id:'goal-finance',title:'2027 Financial Literacy',type:'learning',status:'active',note:'Personal System/Goals/Finance.md',months:[{month:1,objective:'Understand a paycheck',exercises:['Annotate a paycheck'],deliverable:'A money map'}]}],objectives:[{goal_id:'goal-finance',year:2027,month:1,upcoming:true,objective:'Understand a paycheck'}],accomplishments:[],activities:[{id:'act-draw',title:'Draw a leaf and compare two shapes.',minutes:15,mode:'make',lane:'curiosity',reason:'Your interest in drawing.',target:null,status:'suggested'}]};
+  window.__MYCOTO_BRAIN_FIXTURE=async(action,p)=>{window.brainCalls.push(action);if(action==='brain-context'||action==='brain-suggest')return structuredClone(fixture);if(action==='brain-record'){const a=fixture.activities.find(a=>a.id===p.id);return {queued:false,target:a?.target||null};}return true;};
+ },populated);
  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?preview`);
  await page.locator('[data-action="goals"]').click();await page.locator('.brain-card').first().waitFor();
- assert.match(await page.locator('#panel').innerText(),/2027 Financial Literacy/);assert.match(await page.locator('#panel').innerText(),/Upcoming: Understand a paycheck/);
+ assert.match(await page.locator('#panel').innerText(),/2027 Financial Literacy/);assert.match(await page.locator('#panel').innerText(),/Upcoming/i);
  assert.equal(await page.evaluate(()=>window.brainCalls.filter(x=>x==='brain-suggest').length),0);
- await page.locator('[data-action="menu"]').first().click();await page.locator('[data-action="next"]').click();await page.locator('#brain-minutes').selectOption('30');await page.locator('#brain-mode').selectOption('make');
+ assert.equal(await page.locator('.journey.featured').getAttribute('open'),'');
+ await mkdir(new URL('../.artifacts/',import.meta.url),{recursive:true});
+ await page.screenshot({path:fileURLToPath(new URL('../.artifacts/journeys.png',import.meta.url))});
+ await page.locator('[data-action="menu"]').first().click();await page.locator('[data-action="next"]').click();await page.locator('.activity').first().waitFor();
  assert.equal(await page.evaluate(()=>window.brainCalls.filter(x=>x==='brain-suggest').length),0);
+ const count=await page.locator('.activity').count();assert.ok(count>0);
+ assert.ok(!await page.locator('#speech').innerText().then(x=>x.includes('promises')));
+ await page.locator('[data-action="brain-expand"]').click();
+ await page.screenshot({path:fileURLToPath(new URL('../.artifacts/what-next-expanded.png',import.meta.url))});
+ await page.locator('[data-action="brain-expand"]').click();
+ for(const width of [340,390,800]){await page.setViewportSize({width,height:900});assert.equal(await page.locator('#panel').evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'panel overflow at '+width);}
+ await page.screenshot({path:fileURLToPath(new URL('../.artifacts/what-next.png',import.meta.url))});
+ await page.locator('[data-outcome="accepted"]').first().click();await page.waitForFunction(()=>window.brainCalls.includes('brain-record'));
+ if(populated?.activities[0]?.target)assert.ok(await page.evaluate(()=>window.brainCalls.includes('brain-open-target')));
+ await page.locator('[data-outcome="completed"]').first().click();assert.equal(await page.locator('.activity').count(),count-1);
  await page.locator('[data-action="brain-suggest"]').click();await page.waitForFunction(()=>window.brainCalls.includes('brain-suggest'));
- await page.locator('[data-outcome="completed"]').click();await page.waitForFunction(()=>window.brainCalls.includes('brain-record'));
- assert.equal(await page.locator('.brain-card').count(),0);
- await mkdir(new URL('../.artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:fileURLToPath(new URL('../.artifacts/what-next.png',import.meta.url))});
  assert.deepEqual(errors,[]);console.log('Companion UI passed: Goals, objectives, explicit-only suggestions and completion.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
