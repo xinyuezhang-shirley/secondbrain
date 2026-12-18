@@ -1,1 +1,9 @@
-{"id":"mycoto-companion","name":"Mycoto","version":"0.2.0","minAppVersion":"1.5.0","description":"A desktop companion for tasks, dreams, notes, and your existing Copilot agent.","author":"Shirley","isDesktopOnly":true}
+{
+  "id": "mycoto-companion",
+  "name": "Mycoto",
+  "version": "0.3.0",
+  "minAppVersion": "1.5.0",
+  "description": "A companion for daily tasks, calendar, journal and the Second Brain goals and activity suggestions.",
+  "author": "Shirley",
+  "isDesktopOnly": true
+}

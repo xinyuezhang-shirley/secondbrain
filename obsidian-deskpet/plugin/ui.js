@@ -477,8 +477,30 @@ function menuCalendarHint() {
   if (next) return next.start <= now ? `Now: ${clip(next.title, 18)}` : `Next ${clock(next.start)}`;
   return cal.events.length ? 'Done for today' : 'A clear day';
 }
+let brainData = null;
+let brainBusy = false;
+let brainMinutes = 15, brainMode = 'surprise', brainEnergy = null;
+async function loadBrain() {
+  brainData = await api('brain-context');
+  if (open && ['goals','next'].includes(mode)) render();
+}
+function brainHeader(title) {
+  return `<div class="bar"><button class="back" data-action="menu" type="button">‹</button><span class="grow">${esc(title)}</span><button class="quiet" data-action="brain-open" type="button">Open brain</button></div>`;
+}
+function goalsHtml() {
+  const d=brainData;
+  if(!d)return brainHeader('Long-term goals')+'<p class="empty">Reading your saved goals…</p>';
+  if(!d.available)return brainHeader('Long-term goals')+`<p class="empty">${esc(d.message)}</p>`;
+  const goals=d.goals.map(g=>{const o=d.objectives.find(o=>o.goal_id===g.id);return `<article class="brain-card"><b>${esc(g.title)}</b><p>${o?esc((o.upcoming?'Upcoming: ':'This month: ')+o.objective):esc(g.type==='practice'?'Ongoing practice':g.status)}</p><button class="quiet" data-action="brain-note" data-target="${esc(g.note||'')}" type="button">Open note</button></article>`;}).join('');
+  return brainHeader('Long-term goals')+`<div class="brain-scroll">${d.message?`<p class="empty">${esc(d.message)}</p>`:''}${goals||'<p class="empty">No shared goals yet.</p>'}${d.accomplishments?.length?'<h4>Recent accomplishments</h4>'+d.accomplishments.map(a=>`<p>${esc(a.title)}</p>`).join(''):''}</div>`;
+}
+function nextHtml() {
+  const d=brainData;
+  const items=(d?.activities||[]).map(a=>`<article class="brain-card"><p>${esc(a.title)}</p><small>${esc(a.minutes)} min${a.status==='accepted'?' · started':''}</small><div class="row"><button class="primary" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="accepted" type="button">Start</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="added_to_today" type="button" ${d?.online?'':'disabled'}>Today</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="completed" type="button">Done</button><button class="quiet" data-action="brain-act" data-id="${esc(a.id)}" data-outcome="dismissed" type="button">Not today</button></div></article>`).join('');
+  return brainHeader('What next')+`<div class="brain-filters"><label>Time<select id="brain-minutes">${[5,15,30,60,120].map(n=>`<option value="${n}" ${n===brainMinutes?'selected':''}>${n===120?'120+':n} min</option>`).join('')}</select></label><label>Mode<select id="brain-mode">${[['surprise','Surprise me'],['learn','Learn'],['make','Make'],['relax','Rest'],['revisit','Old hobby'],['goal','Toward a goal'],['move','Move'],['new','Something new']].map(([v,t])=>`<option value="${v}" ${v===brainMode?'selected':''}>${t}</option>`).join('')}</select></label><label>Energy<select id="brain-energy">${[['','Any'],['low','Low'],['medium','Medium'],['high','High']].map(([v,t])=>`<option value="${v}" ${(brainEnergy||'')===v?'selected':''}>${t}</option>`).join('')}</select></label></div><button class="primary" data-action="brain-suggest" type="button" ${brainBusy||d?.paused?'disabled':''}>${brainBusy?'Thinking…':d?.online?'Suggest activities':'Show saved choices'}</button><div class="brain-scroll">${d?.paused?'<p class="empty">Suggestions are paused in Second Brain.</p>':items||'<p class="empty">Choose a time, then ask for suggestions.</p>'}${d?.message?`<p class="empty">${esc(d.message)}</p>`:''}</div>`;
+}
 function menuHtml() {
-  return `<div class="actions"><button type="button" data-action="task"><b>Tasks</b><small>${esc(todayName())}’s plan</small></button><button type="button" data-action="calendar"><b>Calendar</b><small>${esc(menuCalendarHint())}</small></button><button type="button" data-action="diary"><b>Diary</b><small>Write today down</small></button><button type="button" data-action="dream"><b>Dream</b><small>Before it fades</small></button><button type="button" data-action="idea"><b>Idea</b><small>Hold this thought</small></button><button type="button" data-action="ask"><b>Ask</b><small>Talk to your vault</small></button></div><input id="find" type="search" placeholder="Find a note…" autocomplete="off" aria-label="Find a note"><div id="found"></div>`;
+  return `<div class="actions"><button type="button" data-action="task"><b>Tasks</b><small>${esc(todayName())}’s plan</small></button><button type="button" data-action="calendar"><b>Calendar</b><small>${esc(menuCalendarHint())}</small></button><button type="button" data-action="diary"><b>Diary</b><small>Write today down</small></button><button type="button" data-action="dream"><b>Dream</b><small>Before it fades</small></button><button type="button" data-action="goals"><b>Long-term goals</b><small>Projects & monthly objectives</small></button><button type="button" data-action="next"><b>What next</b><small>Choose something for now</small></button></div><input id="find" type="search" placeholder="Find a note…" autocomplete="off" aria-label="Find a note"><div id="found"></div>`;
 }
 function render() {
   draft = null;
@@ -488,6 +510,8 @@ function render() {
   else if (mode === 'diary') panel.innerHTML = diaryHtml();
   else if (mode === 'dream' || mode === 'idea') panel.innerHTML = noteHtml(mode);
   else if (mode === 'ask') panel.innerHTML = askHtml();
+  else if (mode === 'goals') panel.innerHTML = goalsHtml();
+  else if (mode === 'next') panel.innerHTML = nextHtml();
   syncChrome();
   const body = $('#body');
   if (body) body.focus({ preventScroll: true });
@@ -515,6 +539,7 @@ function openBubble(next) {
   api('float').catch(() => {});
   if (!data || staleDay() || Date.now() - dataAt > 30000) refresh().catch(report);
   if (mode === 'ask') pollAgent();
+  if (mode === 'goals' || mode === 'next') loadBrain().catch(report);
   if (mode === 'calendar' || (mode === 'menu' && cal?.configured !== false)) loadCalendar(false);
 }
 function closeBubble() {
@@ -657,7 +682,24 @@ async function onClick(e) {
   const action = btn.dataset.action;
   try {
     if (action === 'menu') { lastSaved = ''; openBubble('menu'); return; }
-    if (['task', 'calendar', 'diary', 'dream', 'idea', 'ask'].includes(action)) { lastSaved = ''; openBubble(action); return; }
+    if (['task', 'calendar', 'diary', 'dream', 'idea', 'ask', 'goals', 'next'].includes(action)) { lastSaved = ''; openBubble(action); return; }
+    if (action === 'brain-open') return await api('brain-open', {mode: mode==='goals'?'goals':'next'});
+    if (action === 'brain-note') return await api('brain-open-target', {target:btn.dataset.target});
+    if (action === 'brain-suggest') {
+      brainMinutes=Number($('#brain-minutes').value);brainMode=$('#brain-mode').value;brainEnergy=$('#brain-energy').value||null;
+      brainBusy=true;render();
+      try { brainData=await api('brain-suggest',{minutes:brainMinutes,mode:brainMode,energy:brainEnergy}); }
+      finally { brainBusy=false;if(mode==='next')render(); }
+      return;
+    }
+    if (action === 'brain-act') {
+      btn.disabled=true;
+      const result=await api('brain-record',{id:btn.dataset.id,outcome:btn.dataset.outcome});
+      if(btn.dataset.outcome==='accepted'&&result.target)await api('brain-open-target',{target:result.target});
+      say(result.queued?'Saved for the next time Second Brain opens.':btn.dataset.outcome==='completed'?'Recorded.':'Saved.','星星眼','reaction');
+      if(['completed','dismissed'].includes(btn.dataset.outcome))brainData.activities=brainData.activities.filter(a=>a.id!==btn.dataset.id);
+      if(mode==='next')render();return;
+    }
     if (action === 'promise-view') {
       e.preventDefault();
       promiseView = btn.dataset.view === 'week' ? 'week' : 'day';
@@ -1031,6 +1073,7 @@ async function initModel() {
 }
 
 function previewApi(action, payload) {
+  if (action.startsWith('brain-') && window.__MYCOTO_BRAIN_FIXTURE) return window.__MYCOTO_BRAIN_FIXTURE(action, payload);
   if (action === 'snapshot') {
     return Promise.resolve({
       counts: { tasks: 6, notes: 12, dreams: 4 },

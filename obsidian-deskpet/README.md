@@ -1,4 +1,13 @@
-# Mycoto
+# Mycoto — Second Brain bridge
+
+The companion now has **Long-term goals** and **What next** in place of the unused Idea and Ask menu slots. It uses Second Brain’s versioned API while available and reads the saved context otherwise. Suggestions run only after you ask. Offline Start/Done/Not today actions are queued as immutable events; Add to today requires the core plugin.
+
+Build with `node src/bundle-mycoto.cjs` from this folder (or run it by absolute path). Run `node --test tests/*.cjs` for bridge and existing task tests. `node tests/ui-check.mjs` checks the actual panels using a synthetic fixture. The bundler now uses repository-relative paths and the current desktop-window implementation.
+
+Calendar export, task capture, diary/dream shortcuts, promises and existing stores are preserved. See [the integration checkpoint](../shared/PET-INTEGRATION.md) before installation. The source update does not replace the installed plugin or restart either app.
+
+## Earlier companion documentation
+
 
 Mycoto is your Live2D companion for Obsidian. Open **Mycoto.app**, then use the ✧ menu-bar icon to bring the companion back at any time. Keep Obsidian running; it supplies your vault and your existing Copilot agent.
 

@@ -31,3 +31,6 @@ obsidian-deskpet/plugin/vendor/live2dcubismcore.min.js
 obsidian-core/dist/
 obsidian-core/coverage/
 obsidian-core/.artifacts/
+
+# Companion browser-check screenshots
+obsidian-deskpet/.artifacts/

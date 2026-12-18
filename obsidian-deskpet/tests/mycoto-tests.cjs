@@ -1,4 +1,4 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const c=require('../outputs/Mycoto/plugin/core');
+const {test}=require('node:test');const assert=require('node:assert/strict');const c=require('../plugin/core');
 test('fenced examples, frontmatter, and completed states',()=>{const ts=c.tasks('---\na: b\n---\n```md\n- [ ] not a task\n```\n- [ ] Real task 📅 2026-10-04\n- [x] Done','a.md');assert.equal(ts.length,2);assert.equal(ts[0].line,6);assert.equal(ts[0].due,'2026-10-04');assert.equal(ts[1].done,true);});
 test('toggle rejects changed lines and preserves unrelated text',()=>{let s='# Test\n- [ ] Keep this\nOther text';let t=c.tasks(s,'a.md')[0];assert.equal(c.toggle(s,t),'# Test\n- [x] Keep this\nOther text');assert.throws(()=>c.toggle(s.replace('Keep this','changed'),t),/changed/);});
 test('recurrences must go through Tasks plugin',()=>{const s='- [ ] Recurring 🔁 every day';assert.throws(()=>c.toggle(s,c.tasks(s,'a.md')[0]),/recurring/);});
