@@ -13,9 +13,13 @@ export function safeProfile(state:State){
  const c=contextFor(state,new Date().toISOString(),0);
  return {interests:c.interests.map(m=>({id:m.id,statement:m.statement,profile:m.profile})),goals:c.goals.map(g=>({id:g.id,title:g.title})),weights:state.settings.weights};
 }
+/** Parse a JSON object from a model reply, tolerating a code fence. */
+export function parseJSON(text:string):any{
+ const clean=text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');
+ try{return JSON.parse(clean);}catch{throw new AIUnavailable('response','Claude returned an unreadable result. Nothing was changed.');}
+}
 export function parseAnswer(text:string,category:Category):ClaudeAnswer{
- const clean=text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');let data:any;
- try{data=JSON.parse(clean);}catch{throw new AIUnavailable('response','Claude returned an unreadable result. Your shelf is unchanged.');}
+ const data=parseJSON(text);
  if(typeof data.reply!=='string'||!Array.isArray(data.candidates))throw new AIUnavailable('response','Claude returned an incomplete result. Your shelf is unchanged.');
  const candidates:Proposal[]=data.candidates.slice(0,30).filter((p:any)=>p&&p.category===category&&typeof p.title==='string'&&p.title.trim()&&p.title.length<=300&&typeof p.description==='string'&&p.description.length<=1500&&['interests','exploring'].includes(p.group)&&Array.isArray(p.related_goals)&&p.related_goals.every((x:unknown)=>typeof x==='string')&&Array.isArray(p.related_interests)&&p.related_interests.every((x:unknown)=>typeof x==='string')&&(p.minutes===null||Number.isInteger(p.minutes)&&p.minutes>0&&p.minutes<100_000)).map((p:any)=>({category,title:p.title.trim(),creator:typeof p.creator==='string'?p.creator.slice(0,300):'',description:p.description,minutes:p.minutes,provider:typeof p.provider==='string'?p.provider:'',external_id:typeof p.external_id==='string'?p.external_id:null,url:typeof p.url==='string'?p.url:null,group:p.group,related_goals:p.related_goals.slice(0,5),related_interests:p.related_interests.slice(0,5)}));
  return {reply:data.reply.slice(0,6000),candidates};
@@ -38,33 +42,38 @@ export class ClaudeClient{
  private cache=new Map<string,ClaudeAnswer>();private profileHash='';
  constructor(private secrets:()=>Secrets|undefined,private model:()=>string,private http:Transport=transport){}
  clear(){this.cache.clear();this.profileHash='';}
- async ask(state:State,category:Category,instruction:string,selected?:Recommendation,history:{role:'user'|'assistant';content:string}[]=[],signal?:AbortSignal):Promise<ClaudeAnswer>{
-  if(state.settings.paused)throw new AIUnavailable('paused','Suggestions are paused.');
+ /** One JSON-producing call shared by Discovery, Memory and What Next. Throws AIUnavailable for every quiet state. */
+ async complete(paused:boolean,system:string,messages:{role:'user'|'assistant';content:string}[],signal?:AbortSignal,maxTokens=16000):Promise<string>{
+  if(paused)throw new AIUnavailable('paused','Suggestions are paused.');
   const secrets=this.secrets();if(!secrets)throw new AIUnavailable('setup','Obsidian secret storage is unavailable.');
   let key:string|null;try{key=await secrets.getSecret(CLAUDE_SECRET);}catch{throw new AIUnavailable('setup','Could not read the Claude key from secret storage.');}
   if(!key?.trim())throw new AIUnavailable('setup','Add your Claude key in Second Brain settings.');
-  const profile=safeProfile(state),fingerprint=createHash('sha256').update(JSON.stringify(profile)).digest('hex');
-  if(fingerprint!==this.profileHash){this.clear();this.profileHash=fingerprint;}
-  const input={category,profile,selected:selected?{title:selected.title,creator:selected.creator,description:selected.description}:null,instruction:instruction.slice(0,3000),exclude:state.recommendations.map(r=>({title:r.title,id:r.verification.external_id,status:r.status})).slice(-300),known_providers:['coursera.org','www.edx.org','www.khanacademy.org','ocw.mit.edu','oyc.yale.edu','aeon.co','psyche.co','www.poetryfoundation.org','www.investor.gov']};
-  const messages=[...history.slice(-8).map(m=>({role:m.role,content:m.content.slice(0,3000)})),{role:'user' as const,content:JSON.stringify(input)}];
   const model=this.model().trim()||DEFAULT_MODEL;
-  const cacheKey=createHash('sha256').update(JSON.stringify({model,messages})).digest('hex');
-  if(this.cache.has(cacheKey))return structuredClone(this.cache.get(cacheKey)!);
-  // Browser access is needed because Obsidian runs in Electron; the key never leaves secret storage except in this request.
+  // Browser access is needed because Obsidian runs in Electron; the key leaves secret storage only for this request.
   const client=new Anthropic({apiKey:key.trim(),dangerouslyAllowBrowser:true,fetch:boundedFetch(this.http),maxRetries:1,timeout:120_000});
   let response:Anthropic.Beta.Messages.BetaMessage;
   try{
-   response=await client.beta.messages.create({model,max_tokens:16000,system:SYSTEM,messages,output_config:{effort:'medium'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default'},{signal});
+   response=await client.beta.messages.create({model,max_tokens:maxTokens,system,messages,output_config:{effort:'medium'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default'},{signal});
   }catch(e){
    if(e instanceof APIUserAbortError)throw new AIUnavailable('paused','Request cancelled.');
    if(e instanceof AuthenticationError||e instanceof PermissionDeniedError)throw new AIUnavailable('setup','Check your Claude key and model access in settings.');
    if(e instanceof RateLimitError)throw new AIUnavailable('offline','Claude is busy or the account limit was reached. Try again later.');
    if(e instanceof APIConnectionError)throw new AIUnavailable('offline','Offline — your saved shelves are still available.');
-   if(e instanceof APIError)throw new AIUnavailable('offline',`Claude is unavailable (${e.status??'error'}). Your shelf is unchanged.`);
+   if(e instanceof APIError)throw new AIUnavailable('offline',`Claude is unavailable (${e.status??'error'}). Nothing was changed.`);
    throw new AIUnavailable('offline','Offline — your saved shelves are still available.');
   }
-  if(response.stop_reason==='refusal')throw new AIUnavailable('response','Claude declined this request. Your shelf is unchanged.');
-  const text=response.content.flatMap(b=>b.type==='text'?[b.text]:[]).join('\n');
-  const answer=parseAnswer(text,category);if(this.cache.size>=30)this.cache.clear();this.cache.set(cacheKey,answer);return structuredClone(answer);
+  if(response.stop_reason==='refusal')throw new AIUnavailable('response','Claude declined this request. Nothing was changed.');
+  return response.content.flatMap(b=>b.type==='text'?[b.text]:[]).join('\n');
+ }
+ async ask(state:State,category:Category,instruction:string,selected?:Recommendation,history:{role:'user'|'assistant';content:string}[]=[],signal?:AbortSignal):Promise<ClaudeAnswer>{
+  if(state.settings.paused)throw new AIUnavailable('paused','Suggestions are paused.');
+  const profile=safeProfile(state),fingerprint=createHash('sha256').update(JSON.stringify(profile)).digest('hex');
+  if(fingerprint!==this.profileHash){this.clear();this.profileHash=fingerprint;}
+  const input={category,profile,selected:selected?{title:selected.title,creator:selected.creator,description:selected.description}:null,instruction:instruction.slice(0,3000),exclude:state.recommendations.map(r=>({title:r.title,id:r.verification.external_id,status:r.status})).slice(-300),known_providers:['coursera.org','www.edx.org','www.khanacademy.org','ocw.mit.edu','oyc.yale.edu','aeon.co','psyche.co','www.poetryfoundation.org','www.investor.gov']};
+  const messages=[...history.slice(-8).map(m=>({role:m.role,content:m.content.slice(0,3000)})),{role:'user' as const,content:JSON.stringify(input)}];
+  const cacheKey=createHash('sha256').update(JSON.stringify({model:this.model(),messages})).digest('hex');
+  if(this.cache.has(cacheKey))return structuredClone(this.cache.get(cacheKey)!);
+  const answer=parseAnswer(await this.complete(false,SYSTEM,messages,signal),category);
+  if(this.cache.size>=30)this.cache.clear();this.cache.set(cacheKey,answer);return structuredClone(answer);
  }
 }

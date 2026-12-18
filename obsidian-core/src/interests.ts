@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { BrainStore } from './storage';
-import { statementKey } from './reducer';
+import { statementKey, isSuppressed } from './reducer';
 export function confirmedLines(text:string):string[]{
  const block=text.match(/<!-- mycoto:confirmed -->([\s\S]*?)<!-- \/mycoto:confirmed -->/);
  if(!block)return [];
@@ -10,7 +10,7 @@ export async function importConfirmed(store:BrainStore,text:string,at:string):Pr
  const state=await store.readState();let count=0;
  for(const label of confirmedLines(text)){
   const id='mem-import-'+createHash('sha256').update(statementKey(label)).digest('hex').slice(0,20);
-  if(state.deleted_ids.includes(id)||state.suppressed_statements.includes(statementKey(label))||state.memory.some(m=>m.id===id))continue;
+  if(state.deleted_ids.includes(id)||isSuppressed(state,label)||state.memory.some(m=>m.id===id))continue;
   await store.event('memory.updated',id,{confirmed:true,record:{id,created:at,updated:at,kind:'interest',domain:'hobbies',statement:label,source:'explicit',profile:'enjoyment',confidence:1,status:'active',evidence:['Home/Interests.md'],last_confirmed:at.slice(0,10),sensitive:false,supersedes:null}},'obsidian',at);count++;
  }
  if(count)await store.run(at);return count;

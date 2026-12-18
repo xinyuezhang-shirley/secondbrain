@@ -935,7 +935,12 @@
             },
             "data": {
               "type": "object",
-              "properties": {},
+              "properties": {
+                "feedback": {
+                  "type": "string",
+                  "description": "Optional: how it was accepted, e.g. opened or added_to_today."
+                }
+              },
               "required": [],
               "additionalProperties": false
             }
@@ -1238,6 +1243,15 @@
                 },
                 "sensitive": {
                   "type": "boolean"
+                },
+                "kind": {
+                  "enum": [
+                    "preference",
+                    "interest",
+                    "dislike",
+                    "constraint"
+                  ],
+                  "description": "Optional; defaults to interest."
                 }
               },
               "required": [
@@ -1310,6 +1324,15 @@
                 },
                 "sensitive": {
                   "type": "boolean"
+                },
+                "evidence": {
+                  "type": "array",
+                  "maxItems": 5,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "Optional vault-relative note paths the inference came from."
                 }
               },
               "required": [

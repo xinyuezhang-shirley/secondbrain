@@ -89,6 +89,11 @@ export class DiscoveryService{
    reply?.(answer.reply);return items;
   }finally{this.request=null;}
  }
+ /** Append owner events, consolidate and reload, serialized with every other write. */
+ async commit(events:{type:string;ref:string|null;data:Record<string,unknown>}[]){return this.serial(async()=>{
+  await this.writable();for(const e of events)await this.store.event(e.type,e.ref,e.data);await this.store.run();this.claude.clear();await this.load();
+ });}
+ setStatus(text:string){this.status=text;this.emit();}
  async fileNote(id:string,text:string){return this.serial(async()=>{
   await this.writable();const clean=text.trim().slice(0,4000);if(!clean)throw Error('Write on the lines first.');
   const file=await this.library.fileNote(this.item(id),clean);await this.store.event('recommendation.reflected',id,{note_path:file});await this.store.run();await this.load();return file;

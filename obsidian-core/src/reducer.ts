@@ -1,9 +1,14 @@
 import type { BrainEvent, State, Memory, Goal, Activity, Recommendation, Settings } from './types';
+import { createHash } from 'node:crypto';
 import { validate } from './schema';
 const terminal=new Set(['not_interested','finished','hidden']);
 export const statementKey=(s:string)=>s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+/** Deleted statements are remembered only as a one-way hash, so the text itself leaves every file. */
+export const suppressionKey=(s:string)=>s.startsWith('sha256:')?s:'sha256:'+createHash('sha256').update(statementKey(s)).digest('hex');
+export const isSuppressed=(state:Pick<State,'suppressed_statements'>,s:string)=>state.suppressed_statements.includes(suppressionKey(s));
 export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferred:string[];rejected:Record<string,string>} {
  const state=structuredClone(seed),deferred:string[]=[],rejected:Record<string,string>={};
+ state.suppressed_statements=[...new Set(state.suppressed_statements.map(suppressionKey))];
  const ordered=[...events].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id));
  const unique=new Map<string,BrainEvent>();
  for(const e of ordered){validate('event',e);if(!unique.has(e.id))unique.set(e.id,e);}
@@ -15,7 +20,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
  }
  const memory=(e:BrainEvent,statement:string,source:Memory['source'],domain:string,profile:Memory['profile']='enjoyment',confidence=1,sensitive=false)=>{
   const id='mem-'+e.id;
-  if(state.deleted_ids.includes(id)||state.suppressed_statements.includes(statementKey(statement)))return;
+  if(state.deleted_ids.includes(id)||isSuppressed(state,statement))return;
   if(state.memory.some(m=>m.id===id))return;
   state.memory.push({id,created:e.at,updated:e.at,kind:source==='inferred'?'pattern':source==='feedback'?'preference':'interest',domain,statement,source,profile,confidence,status:'active',evidence:[e.id],last_confirmed:source==='explicit'?e.at.slice(0,10):null,sensitive,supersedes:null});
  };
@@ -31,10 +36,10 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     const prior=state.memory.find(m=>m.id===d.supersedes);
     if(prior){prior.status='retired';prior.updated=e.at;}
     memory(e,d.statement as string,'explicit',d.domain as string,d.profile as Memory['profile'],1,d.sensitive as boolean);
-    const added=state.memory.find(m=>m.id==='mem-'+e.id);if(added)added.supersedes=d.supersedes as string|null;
+    const added=state.memory.find(m=>m.id==='mem-'+e.id);if(added){added.supersedes=d.supersedes as string|null;if(d.kind)added.kind=d.kind as Memory['kind'];}
     break;
    }
-   case 'observation':if(!state.settings.paused)memory(e,d.statement as string,'inferred',d.domain as string,'enjoyment',d.confidence as number,d.sensitive as boolean);break;
+   case 'observation':{if(state.settings.paused)break;memory(e,d.statement as string,'inferred',d.domain as string,'enjoyment',d.confidence as number,d.sensitive as boolean);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m&&Array.isArray(d.evidence))m.evidence.unshift(...(d.evidence as string[]));break;}
    case 'memory.updated':{
     const incoming=structuredClone(d.record as Memory),old=state.memory.find(m=>m.id===incoming.id);
     if(e.ref!==incoming.id){rejected[e.id]='memory ref mismatch';break;}
@@ -46,7 +51,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
    case 'memory.deleted':{
     if(!e.ref){rejected[e.id]='memory ref required';break;}
     const old=state.memory.find(m=>m.id===e.ref);
-    if(old)state.suppressed_statements.push(statementKey(old.statement));
+    if(old&&!isSuppressed(state,old.statement))state.suppressed_statements.push(suppressionKey(old.statement));
     if(!state.deleted_ids.includes(e.ref))state.deleted_ids.push(e.ref);
     state.memory=state.memory.filter(m=>m.id!==e.ref);break;
    }
@@ -102,7 +107,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
  }
  // Deletion is stronger than replay/import and removes derived outputs that mention the source.
  const removed=new Set(state.deleted_ids);
- state.memory=state.memory.filter(m=>!removed.has(m.id)&&!state.suppressed_statements.includes(statementKey(m.statement)));
+ state.memory=state.memory.filter(m=>!removed.has(m.id)&&!isSuppressed(state,m.statement));
  for(const r of state.recommendations)if(r.related_interests.some(id=>removed.has(id))){
   r.title='Removed after memory deletion';r.creator='';r.description='';r.reason='Source memory deleted';r.related_interests=[];r.related_goals=[];r.evidence=[];r.cover=null;r.url=null;r.pinned=false;r.status='hidden';r.feedback='';
  }
