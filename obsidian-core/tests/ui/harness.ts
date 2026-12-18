@@ -1,20 +1,34 @@
 // Browser harness: renders the real plugin UI with a fake port and verified sample records. No vault access.
 import {ArchiveUI,type UIPort,type Mode} from '../../src/plugin/ui';
-import type {Recommendation,State} from '../../src/types';
+import type {Activity,Recommendation,State} from '../../src/types';
+import {seedState} from '../../src/seeds';
 declare const ARCHIVE_BOOKS:any[];
 const at='2026-12-17T15:00:00Z';
 const recs:Recommendation[]=ARCHIVE_BOOKS.map((b,i)=>({id:'rec-'+b.id,created:at,updated:at,category:'books',group:b.group,title:b.title,creator:b.creator,description:b.description,minutes:b.pages,reason:'Recommended for '+b.reason.replace(/^Your /,'your ').replace(/\.$/,'')+'.',related_goals:[],related_interests:['mem-literature'],evidence:[],url:b.source,cover:'Attachments/Covers/'+b.id+'.jpg',verification:{kind:'verified',provider:'openlibrary',external_id:b.id,verified_at:at,media_type:'book'},genres:b.label.split('·').map((x:string)=>x.trim()),pinned:i===1,status:'shown',feedback:''}));
-const state={recommendations:recs,goals:[{id:'goal-finance-2027',title:'2027 Financial Literacy',status:'active',sensitive:false}],memory:[],settings:{paused:false}} as unknown as State;
+const state:State={...seedState(at),recommendations:recs};
+state.memory.push({id:'mem-guess',created:at,updated:at,kind:'pattern',domain:'writing',statement:'Returns to poems about memory and houses in the evening',source:'inferred',profile:'enjoyment',confidence:.3,status:'active',evidence:['Creative/Poems/House.md'],last_confirmed:null,sensitive:false,supersedes:null});
+state.accomplishments.push({id:'acc-1',created:at,updated:at,title:'Drew three cups from life',goal_id:'goal-drawing',evidence:[],sensitive:false});
+const acts:Activity[]=[
+ {id:'act-1',created:at,updated:at,title:'Spend 15 minutes on the difference between an ETF and a mutual fund, then write the distinction in your finance notes.',minutes:15,mode:'learn',energy:'medium',target:null,related_goals:['goal-finance-2027'],evidence:[],sensitive:false,status:'suggested',feedback:''},
+ {id:'act-2',created:at,updated:at,title:'Reread the scene where Est finds William’s letter and write three lines of what she does not say aloud.',minutes:15,mode:'make',energy:'low',target:'Creative/Novel/Chapter 3.md',related_goals:['goal-novel'],evidence:['Creative/Novel/Chapter 3.md'],sensitive:false,status:'suggested',feedback:''},
+ {id:'act-3',created:at,updated:at,title:'Take 15 minutes away from the screen with a drink, a window or a short walk. Rest counts.',minutes:15,mode:'relax',energy:'low',target:null,related_goals:[],evidence:[],sensitive:false,status:'suggested',feedback:''}];
 const log:string[]=(window as any).sbLog=[];
 const shelf=()=>state.recommendations.filter(r=>!['finished','hidden','not_interested'].includes(r.status));
 let ui:ArchiveUI;
-const port:UIPort={state:()=>state,readOnly:()=>false,status:()=>'',busy:()=>false,resource:p=>'covers/'+p.split('/').pop(),
+let suggestions:Activity[]=[];
+const answer=()=>(window as any).sbAnswer??null;
+const port:UIPort={state:()=>state,readOnly:()=>false,working:()=>false,status:()=>'',busy:()=>false,resource:p=>'covers/'+p.split('/').pop(),
  open:(m:Mode)=>{ui.mode=m;ui.render();},settings:()=>log.push('settings'),
  refresh:async()=>{log.push('refresh');},refreshAll:async()=>{log.push('refreshAll');},
  pin:async id=>{const r=recs.find(x=>x.id===id)!;r.pinned=!r.pinned;log.push('pin '+id);},
  feedback:async(id,k,d)=>{const r=recs.find(x=>x.id===id)!;log.push(`feedback ${k} ${d??''}`);if(k==='already_done'){r.status='finished';r.pinned=false;}if(k==='not_interested')r.status='not_interested';if(k==='less_like_this')r.feedback=k;},
  reflect:async()=>{log.push('reflect');},fileNote:async(id,t)=>{log.push('note '+t);return 'Library/Books/'+id+'.md';},goal:async()=>{},
  seeAlso:(id,kind)=>{const r=recs.find(x=>x.id===id)!;let p=shelf().filter(x=>x.id!==id);if(kind==='shorter')p=p.filter(x=>x.minutes!<r.minutes!).sort((a,b)=>a.minutes!-b.minutes!);return p.slice(0,2);},
- shelf:c=>c==='books'?shelf():[],allowed:()=>true,menu:()=>log.push('menu'),notice:t=>log.push('notice '+t),error:e=>log.push('error '+String(e))};
+ shelf:c=>c==='books'?shelf():[],allowed:()=>true,menu:()=>log.push('menu'),notice:t=>log.push('notice '+t),error:e=>log.push('error '+String(e)),
+ commit:async c=>{log.push('commit '+c.map(x=>x.type).join(','));},prompt:async(t)=>{log.push('prompt '+t);return answer();},confirm:async()=>true,
+ openNote:p=>log.push('open '+p),openTarget:t=>log.push('target '+t),learn:async()=>({read:2,learned:1}),statistics:()=>null,
+ annualPlans:y=>[{path:`Plans/Annual Plans/${y}/Plan.md`,title:`${y} Plan`}],
+ suggest:async()=>{suggestions=acts;log.push('suggest');},suggestions:()=>suggestions,nextStatus:()=>'',
+ record:async(id,o,f)=>{const a=acts.find(x=>x.id===id)!;a.status=o;a.feedback=f??'';log.push(`record ${o} ${f??''}`);},addToToday:async id=>{const a=acts.find(x=>x.id===id)!;a.status='accepted';a.feedback='added_to_today';log.push('today '+id);}};
 ui=new ArchiveUI(document.getElementById('root')!,port,(new URLSearchParams(location.search).get('mode') as Mode)??'discovery');
 ui.render();

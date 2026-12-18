@@ -6,7 +6,8 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const out='.artifacts/ui';await fs.mkdir(out+'/covers',{recursive:true});
-await build({entryPoints:['tests/ui/harness.ts'],outfile:out+'/harness.js',bundle:true,platform:'browser',format:'iife',logLevel:'warning'});
+const nodeStub={name:'node-stub',setup(b){b.onResolve({filter:/^node:/},()=>({path:fileURLToPath(new URL('../tests/ui/node-stub.ts',import.meta.url))}));}};
+await build({entryPoints:['tests/ui/harness.ts'],outfile:out+'/harness.js',bundle:true,platform:'browser',format:'iife',logLevel:'warning',plugins:[nodeStub]});
 for(const f of await fs.readdir('design/assets/covers'))await fs.copyFile('design/assets/covers/'+f,`${out}/covers/${f}`);
 await fs.copyFile('dist/styles.css',out+'/styles.css');await fs.copyFile('design/preview-data.js',out+'/preview-data.js');await fs.copyFile('dist/assets/cotton-paper.jpg',out+'/cotton-paper.jpg');
 await fs.writeFile(out+'/index.html',`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{margin:0}</style></head><body class="theme-light"><div class="second-brain-host" style="--sb-paper-texture:url(cotton-paper.jpg)"><div id="root"></div></div><script src="preview-data.js"></script><script src="harness.js"></script></body></html>`);
@@ -44,5 +45,22 @@ assert.equal(await page.locator('dialog.record').evaluate(d=>d.open),true,'Recor
 await page.screenshot({path:`${out}/record-marked.png`});
 await page.locator('.rec-close').click();
 await page.goto(url+'?mode=index');assert.equal(await page.locator('.sb-index-entry').count(),5);await page.screenshot({path:`${out}/index-light.png`,fullPage:true});
+for(const mode of ['next','goals','memory'])for(const theme of ['light','dark'])for(const width of [1440,390]){
+ await page.setViewportSize({width,height:1000});await page.goto(url+'?mode='+mode);await page.evaluate(t=>{document.body.className='theme-'+t;},theme);await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Overflow in ${mode} at ${width}`);
+ if(mode==='next'&&!(await page.locator('.activity-card').count()))await page.locator('.activity-filters button[type=submit]').click();
+ await page.screenshot({path:`${out}/${mode}-${theme}-${width}.png`,fullPage:true});
+}
+await page.setViewportSize({width:1440,height:1000});await page.goto(url+'?mode=next');
+await page.locator('.activity-filters button[type=submit]').click();assert.equal(await page.locator('.activity-card').count(),3);
+await page.locator('.activity-card').nth(1).getByText('Add to today').click();assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/today act-2/);
+await page.locator('.activity-card').nth(0).getByText('Not today').click();assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/record dismissed not_today/);
+assert.ok((await page.locator('.activity-card').nth(1).textContent()).includes('ADDED TO TODAY'));
+await page.goto(url+'?mode=memory');assert.ok(await page.locator('.memory-card').count()>=10);assert.ok((await page.textContent('body')).includes('Guesses to review'));
+await page.evaluate(()=>{window.sbAnswer={statement:'Prefers short books on weeknights',kind:'preference',profile:'enjoyment',domain:'reading'};});
+await page.getByText('Teach a preference').click();assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/commit preference\.stated/);
+await page.goto(url+'?mode=goals');assert.match(await page.textContent('.journey'),/BEGINS JANUARY 2027/);
+await page.getByText('Monthly review').click();assert.equal(await page.locator('.sb-review-col').count(),3);
+await page.getByText('Year in review').click();assert.ok((await page.textContent('body')).includes('What you planned'));
 assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
 await browser.close();console.log('Plugin UI checks passed; screenshots in '+out);

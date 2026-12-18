@@ -22,3 +22,39 @@
 .second-brain .book-card .short-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .second-brain .book-card{display:flex;flex-direction:column}
 .second-brain .book-card .card-actions{margin-top:auto}
+/* Memory, Goals, What next */
+.second-brain .sb-toolbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:0 0 26px}
+.second-brain .sb-period{font:600 22px/1.2 "SB Newsreader",serif;min-width:9ch;text-align:center}
+.second-brain .sb-subtabs{margin:0 0 22px}
+.second-brain .sb-plain{list-style:none;margin:0;padding:0}
+.second-brain .sb-plain li{padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.45}
+.second-brain .sb-plain li:last-child{border-bottom:0}
+.second-brain .sb-hobbies li{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:560px}
+.second-brain .sb-hobbies .sb-filter{margin:0}
+.second-brain .memory-grid .card-bottom{display:flex;gap:14px;align-items:center;margin-top:auto;padding-top:18px}
+.second-brain .memory-grid .source-line{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.second-brain .sb-evidence{min-height:0;padding:0;font-size:11px}
+.second-brain .memory-grid .status-label{align-self:flex-start}
+.second-brain .journey{margin-bottom:22px}
+.second-brain .journey h2{font-size:40px;margin:18px 0 14px}
+.second-brain .sb-current{border-top:1px solid #8992766b;border-bottom:1px solid #8992766b;padding:16px 0;margin:8px 0 0;max-width:72ch}
+.second-brain .sb-objective{font:600 22px/1.25 "SB Newsreader",serif;margin:6px 0 10px}
+.second-brain .sb-current .source-line{margin:12px 0 0}
+.second-brain .sb-months li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.second-brain .sb-months li.is-current{font-weight:600}
+.second-brain .sb-months .sb-learn{margin-left:auto;min-height:0;padding:2px 4px;font-size:11px}
+.second-brain .sb-learned{flex-basis:100%;padding-left:62px;font-style:italic;color:var(--muted)}
+.second-brain .sb-review{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.second-brain .sb-review-col{padding:24px}
+.second-brain .sb-review-col h2{font:600 24px/1.15 "SB Newsreader",serif;margin:0 0 12px}
+.second-brain .sb-activity{font:400 19px/1.5 "SB Newsreader",serif!important;margin:18px 0 0;max-width:42ch!important}
+.second-brain .activity-card .card-bottom{flex-wrap:wrap;justify-content:flex-start}
+.second-brain .activity-card .status-label{align-self:flex-start}
+.second-brain .sb-when{margin:-10px 0 22px}
+.second-brain .sb-privacy p{max-width:72ch;margin:0 0 10px}
+.second-brain .sb-next .activity-filters select{font:13px "SB Courier",monospace;background:transparent;color:inherit;border:1px solid var(--line);border-radius:0;box-shadow:none;height:auto;padding:7px 9px}
+@container sb-pane (max-width:900px){.second-brain .sb-review{grid-template-columns:1fr}}
+.modal .sb-form-wide{flex-direction:column;align-items:stretch}
+.modal .sb-form-wide .setting-item-control{width:100%}
+.second-brain .memory-grid article.sb-goal{min-height:210px}
+.second-brain .activity-card p.source-line{font:11px/1.4 "SB Courier",monospace;margin:14px 0 0;color:var(--muted)}
