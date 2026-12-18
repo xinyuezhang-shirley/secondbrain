@@ -1,15 +1,17 @@
-# Steps 5 to 8 checkpoint (ready for review)
+# Design update checkpoint (plugin 0.4.0)
 
-17 December 2026. Plugin 0.3.0, API 1.0.0.
+17 December 2026. Follows the design commits 3823ed1, 6caf414, 02cb948 and b8acd9c (design/DIRECTION.md, preview-v4.html, record.css, folders.css). design/ itself is unchanged.
 
 Done:
-- Step 5, Memory: memory view (guesses to review, grouped kinds, past records, "Kept on this Mac" privacy section), edit, confirm, temporary/paused, profile, delete, teach. Incremental, hash-based "Learn from recent notes" that skips excluded folders, Creative/, Library/Reviews, Tasks and Home, sends excerpts only and caps inferred confidence at 0.45. Per-note exclusion from the file menu and a command. Deleted statements are now stored only as `sha256:` hashes; older plain entries are migrated on the next consolidation.
-- Step 6, Goals: Now, Monthly review and Year in review; journeys with monthly objectives and "what I learned"; progress, completion to accomplishments, goal creation and deletion, hobby status.
-- Step 7, What Next: time, mode, energy and automatic time of day; real project notes; offline fallback; Let's do it, Add to today (deskpet format, idempotent), Maybe later, Not today, all logged.
-- Step 8, API: frozen, versioned, permission-filtered, never promotes inferences. INTEGRATION.md, AGENTS.md and README updated. The installer now also refreshes Personal System/Integration Guide.md, and README.md only when it is still the generated text.
-- Tests: 71 Vitest tests (20 new in tests/later.test.ts). `npm run ui:check` covers What Next, Goals and Memory at 1440 and 390 px, light and dark.
+- Styles are built from design/archive.css, record.css and folders.css in the preview's order. The plugin-owned record.css copy is gone. paper-fiber.png ships in the plugin's assets folder and loads locally.
+- Folders: third-cut tabs with File labels, margin notes, barcodes and SB codes, and Contents labels built from live data (shelf counts, pins, set aside, the current objective, memory counts, the latest pin).
+- Shelf: the × on every card with the Set aside panel, an Undo toast for six seconds, and the Set aside list with stamps and Put back on shelf. Titles and authors wrap; cards in a row match the tallest.
+- Record: catalog number, date added, More and Put back; cover with clip, stamp and facts; Anton title, author, summary, Wikipedia and catalog links, the reason with "Based on", Pin, the one-choice set aside with stamps that persist, See also, and Talk about this book.
+- Data: verified items now carry summary, year, pages and wiki_url, and a two-or-three-sentence reason written by Claude that must name the profile item. New public event recommendation.restored. Set aside is stored on the record (aside: kind, at, memory_id).
+- Tests: 76 Vitest tests (5 new), and the browser check covers the ×, Undo, the Set aside list, switching choices, Based on and the conversation.
 
-Open:
-- The Obsidian command line is disabled on this Mac, so the plugin cannot be reloaded automatically. Toggle it off and on in Settings, Community plugins.
-- Event files are write-once, so the original event that stated a since-deleted preference still exists under Personal System/Events/obsidian/. Every output drops it. Compacting processed events is a possible later change.
-- The record designs from commits 3823ed1 and 6caf414 (and the newer design commits) are not followed yet, as asked.
+Decisions to review:
+- The build prompt said rejected and finished items never come back. The new design lets you put a set-aside item back, so only "Hide for good" (under More) is permanent now.
+- "What you say feeds Memory": a taste you state in the conversation is saved as a guess to review, not as a confirmed preference, because Claude rephrases it. Confirm it in Memory to make it explicit.
+- File note is no longer on the record (the design dropped it). "Write a reflection" under More still opens a Library note.
+- Items shelved before 0.4.0 have no summary, year or Wikipedia link until they are refreshed; their record shows the short description instead.
