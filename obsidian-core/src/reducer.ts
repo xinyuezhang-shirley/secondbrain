@@ -71,13 +71,24 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     }
     state.shelves[category]=kept;break;
    }
+   case 'recommendations.discovered':
+    for(const item of d.items as Recommendation[])if(!state.recommendations.some(r=>r.id===item.id||identity(r)===identity(item)))state.recommendations.push(structuredClone(item));
+    break;
+   case 'recommendation.goal_linked':{
+    if(!rec){deferred.push(e.id);break;}
+    const linked=state.goals.find(g=>g.id===d.goal_id);if(!linked){deferred.push(e.id);break;}
+    if(!rec.related_goals.includes(linked.id))rec.related_goals.push(linked.id);rec.updated=e.at;
+    memory(e,`Linked ${rec.title} to ${linked.title}`,'feedback',rec.category,'enjoyment',1,linked.sensitive);break;
+   }
+   case 'recommendation.reflected':if(rec){rec.reflection_notes=[...new Set([...(rec.reflection_notes??[]),d.note_path as string])];rec.updated=e.at;memory(e,`Opened a reflection for ${rec.title}`,'feedback',rec.category);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m)m.evidence.push(...rec.evidence);}else deferred.push(e.id);break;
+   case 'recommendation.library_linked':if(rec){rec.library_note=d.note_path as string;rec.updated=e.at;}else deferred.push(e.id);break;
    case 'recommendation.pinned':if(!rec){deferred.push(e.id);break;}if(!terminal.has(rec.status)){rec.pinned=d.pinned as boolean;rec.updated=e.at;}break;
    case 'recommendation.feedback':{
     if(!rec){deferred.push(e.id);break;}
     const kind=d.kind as string;rec.feedback=kind;rec.updated=e.at;
     if(!terminal.has(rec.status))rec.status=({already_done:'finished',hide:'hidden',not_interested:'not_interested',interested:'interested',in_progress:'in_progress'} as Record<string,Recommendation['status']>)[kind]??rec.status;
     if(terminal.has(rec.status)){rec.pinned=false;state.shelves[rec.category]=state.shelves[rec.category].filter(id=>id!==rec.id);}
-    memory(e,`${kind.replaceAll('_',' ')}: ${rec.title}`,'feedback',rec.category);
+    memory(e,d.detail==='shorter'?`Wants something shorter than ${rec.title}`:`${kind.replaceAll('_',' ')}: ${rec.title}`,'feedback',rec.category);
     const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m)m.evidence.push(...rec.evidence);
     break;
    }

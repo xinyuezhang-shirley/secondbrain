@@ -65,7 +65,7 @@ Write a uniquely named non-.json temporary file in the same directory, flush/clo
 
 | Type | ref | Required data |
 | --- | --- | --- |
-| recommendation.feedback | rec-id | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide |
+| recommendation.feedback | rec-id | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide; optional detail: shorter |
 | recommendation.pinned | rec-id | pinned: boolean |
 | activity.suggested | act-id | activity: complete activity record; matching id |
 | activity.accepted | act-id | empty object |

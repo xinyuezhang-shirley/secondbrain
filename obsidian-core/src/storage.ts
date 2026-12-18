@@ -81,7 +81,7 @@ export class BrainStore {
  async append(event:BrainEvent):Promise<void>{
   validate('event',event);
   // Internal events may only be emitted by the canonical owner. Public producer events are append-only on every device.
-  if(['memory.updated','memory.deleted','goal.updated','goal.deleted','shelf.refreshed','settings.updated'].includes(event.type))await this.requireWriter();
+  if(['memory.updated','memory.deleted','goal.updated','goal.deleted','shelf.refreshed','settings.updated','recommendation.goal_linked','recommendation.reflected','recommendation.library_linked','recommendations.discovered'].includes(event.type))await this.requireWriter();
   const relative=`Events/${event.app}/${event.at.slice(0,10)}/${event.id}.json`,target=await this.safe(relative);
   await fs.mkdir(path.dirname(target),{recursive:true});const bytes=JSON.stringify(event,null,2)+'\n';const temp=target+'.'+randomUUID()+'.tmp';
   const handle=await fs.open(temp,'wx',0o600);try{await handle.writeFile(bytes);await handle.sync();}finally{await handle.close();}

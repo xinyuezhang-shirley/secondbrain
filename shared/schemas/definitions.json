@@ -463,6 +463,21 @@
         },
         "feedback": {
           "type": "string"
+        },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "library_note": {
+          "type": "string"
+        },
+        "reflection_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -752,6 +767,12 @@
                     "less_like_this",
                     "hide"
                   ]
+                },
+                "detail": {
+                  "enum": [
+                    "shorter"
+                  ],
+                  "description": "Optional refinement. 'shorter' means the user wants something with a smaller time commitment."
                 }
               },
               "required": [
@@ -1613,6 +1634,211 @@
               },
               "required": [
                 "settings"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "recommendation.goal_linked"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "goal_id": {
+                  "type": "string",
+                  "pattern": "^goal-"
+                }
+              },
+              "required": [
+                "goal_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "recommendation.reflected"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "note_path": {
+                  "type": "string",
+                  "pattern": "^Library/"
+                }
+              },
+              "required": [
+                "note_path"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "recommendation.library_linked"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "note_path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "note_path"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema_version",
+            "id",
+            "app",
+            "type",
+            "at",
+            "ref",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "app": {
+              "const": "obsidian"
+            },
+            "type": {
+              "const": "recommendations.discovered"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/recommendation"
+                  }
+                }
+              },
+              "required": [
+                "items"
               ],
               "additionalProperties": false
             }
