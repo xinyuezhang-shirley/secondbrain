@@ -70,6 +70,7 @@ class ArchiveView extends ItemView{
  async onOpen(){
   const root=this.contentEl;root.empty();root.addClass('second-brain-host');
   const texture=this.plugin.asset('cotton-paper.jpg');if(texture)root.style.setProperty('--sb-paper-texture',`url("${texture}")`);
+  const fiber=this.plugin.asset('paper-fiber.png');if(fiber)root.style.setProperty('--sb-paper-fiber',`url("${fiber}")`);
   if(!this.plugin.brain){root.createEl('p',{cls:'second-brain sb-empty',text:this.plugin.startupError??'Opening the archive.'});return;}
   this.ui=new ArchiveUI(root.createDiv(),this.plugin.port(this),this.mode);
   this.off=this.plugin.brain.on('change',()=>this.ui?.render());
@@ -184,6 +185,7 @@ export default class SecondBrainPlugin extends Plugin{
    refreshAll:async()=>{for(const c of ['books','audiobooks','podcasts','films','documentaries','essays','courses','skills','experiences','creative_prompts'] as Category[])await brain.refresh(c);},
    pin:id=>svc.pin(id),feedback:(id,k,d)=>svc.feedback(id,k,d),reflect:id=>svc.reflect(id),
    fileNote:(id,t)=>svc.fileNote(id,t),goal:(id,g)=>svc.addToGoal(id,g),seeAlso:(id,k)=>svc.seeAlso(id,k),
+   setAside:(id,k)=>svc.setAside(id,k),restore:id=>svc.restore(id),talk:(id,t,h)=>svc.talk(id,t,h),
    shelf:c=>svc.state?svc.shelf(c):[],allowed:r=>visibleRecommendation(r,svc.state),
    menu:(e,items)=>this.menu(e,items),notice:t=>new Notice(t),error:e=>this.error(e),
    commit:c=>brain.commit(c),

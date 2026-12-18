@@ -26,7 +26,7 @@ const backup=path.join(backups,`community-plugins-${new Date().toISOString().rep
 await fs.writeFile(backup,JSON.stringify(list,null,2)+'\n',{flag:'wx'});
 // Copy only build outputs. data.json (settings) is left alone.
 await fs.mkdir(path.join(target,'assets'),{recursive:true});
-for(const f of ['main.js','styles.css','manifest.json','assets/cotton-paper.jpg']){
+for(const f of ['main.js','styles.css','manifest.json','assets/cotton-paper.jpg','assets/paper-fiber.png']){
  const temp=path.join(target,f+'.tmp');await fs.copyFile(new URL(f,dist),temp);await fs.rename(temp,path.join(target,f));
 }
 if(!list.includes(manifest.id)){

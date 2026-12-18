@@ -14,10 +14,7 @@
 .second-brain .sb-index-link{font:600 26px/1.15 "SB Newsreader",serif;padding:0;text-decoration:none;min-height:0}
 .second-brain .sb-index-link:hover,.second-brain .sb-index-link:focus-visible{text-decoration:underline;text-underline-offset:4px}
 .second-brain .sb-index-pending{font:600 26px/1.15 "SB Newsreader",serif;color:var(--muted)}
-.second-brain .folder:disabled{cursor:default;opacity:.72}
-.second-brain .rec-actions .rec-more{margin-left:auto}
-.second-brain .rec-actions .rec-more + .rec-close{margin-left:0}
-.second-brain .rec-stamp[hidden],.second-brain .rec-see[hidden]{display:none}
+.second-brain .rec-stamp[hidden],.second-brain .rec-see[hidden],.second-brain .rec-clip[hidden],.second-brain .rec-status[hidden],.second-brain .toast[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.second-brain *{transition:none!important;animation:none!important}}
 .second-brain .book-card .short-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .second-brain .book-card{display:flex;flex-direction:column}
@@ -58,3 +55,14 @@
 .modal .sb-form-wide .setting-item-control{width:100%}
 .second-brain .memory-grid article.sb-goal{min-height:210px}
 .second-brain .activity-card p.source-line{font:11px/1.4 "SB Courier",monospace;margin:14px 0 0;color:var(--muted)}
+/* Archival folders and the record in Obsidian */
+.second-brain .book-card .book-copy{margin-bottom:14px}
+.second-brain .sb-controls{display:flex;gap:12px;align-items:center}
+.second-brain .rec-top .rec-more{margin-left:auto}
+.second-brain .rec-top .rec-more + .rec-close{margin-left:0}
+.second-brain .rec-note p{font:12px/1.5 "SB Courier",monospace!important;color:#6E675C}
+.second-brain .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.second-brain .folder-label,.second-brain .folder-margin,.second-brain .folder-contents,.second-brain .fc-row span{text-align:left}
+.second-brain .folder-label{text-align:center}
+.second-brain .rec-links .btn{min-height:0}
+.second-brain{overflow-x:clip}

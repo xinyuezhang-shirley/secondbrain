@@ -4,7 +4,7 @@ import type {Activity,Recommendation,State} from '../../src/types';
 import {seedState} from '../../src/seeds';
 declare const ARCHIVE_BOOKS:any[];
 const at='2026-12-17T15:00:00Z';
-const recs:Recommendation[]=ARCHIVE_BOOKS.map((b,i)=>({id:'rec-'+b.id,created:at,updated:at,category:'books',group:b.group,title:b.title,creator:b.creator,description:b.description,minutes:b.pages,reason:'Recommended for '+b.reason.replace(/^Your /,'your ').replace(/\.$/,'')+'.',related_goals:[],related_interests:['mem-literature'],evidence:[],url:b.source,cover:'Attachments/Covers/'+b.id+'.jpg',verification:{kind:'verified',provider:'openlibrary',external_id:b.id,verified_at:at,media_type:'book'},genres:b.label.split('·').map((x:string)=>x.trim()),pinned:i===1,status:'shown',feedback:''}));
+const recs:Recommendation[]=ARCHIVE_BOOKS.map((b,i)=>({id:'rec-'+b.id,created:at,updated:at,category:'books',group:b.group,title:b.title,creator:b.creator,description:b.description,minutes:b.pages*2,pages:b.pages,year:i===0?1972:null,summary:b.description+' '+b.reason,wiki_url:i===0?'https://en.wikipedia.org/wiki/Invisible_Cities':null,reason:b.reason,related_goals:[],related_interests:['mem-literature'],evidence:[],url:b.source,cover:'Attachments/Covers/'+b.id+'.jpg',verification:{kind:'verified',provider:'openlibrary',external_id:b.id,verified_at:at,media_type:'book'},genres:b.label.split('·').map((x:string)=>x.trim()),pinned:i===1,status:'shown',feedback:''}));
 const state:State={...seedState(at),recommendations:recs};
 state.memory.push({id:'mem-guess',created:at,updated:at,kind:'pattern',domain:'writing',statement:'Returns to poems about memory and houses in the evening',source:'inferred',profile:'enjoyment',confidence:.3,status:'active',evidence:['Creative/Poems/House.md'],last_confirmed:null,sensitive:false,supersedes:null});
 state.accomplishments.push({id:'acc-1',created:at,updated:at,title:'Drew three cups from life',goal_id:'goal-drawing',evidence:[],sensitive:false});
@@ -23,6 +23,9 @@ const port:UIPort={state:()=>state,readOnly:()=>false,working:()=>false,status:(
  pin:async id=>{const r=recs.find(x=>x.id===id)!;r.pinned=!r.pinned;log.push('pin '+id);},
  feedback:async(id,k,d)=>{const r=recs.find(x=>x.id===id)!;log.push(`feedback ${k} ${d??''}`);if(k==='already_done'){r.status='finished';r.pinned=false;}if(k==='not_interested')r.status='not_interested';if(k==='less_like_this')r.feedback=k;},
  reflect:async()=>{log.push('reflect');},fileNote:async(id,t)=>{log.push('note '+t);return 'Library/Books/'+id+'.md';},goal:async()=>{},
+ setAside:async(id,kind)=>{const r=recs.find(x=>x.id===id)!;r.status=kind==='already'?'finished':'not_interested';r.pinned=false;r.aside={kind,at,memory_id:null};log.push(`aside ${id} ${kind}`);},
+ restore:async id=>{const r=recs.find(x=>x.id===id)!;delete r.aside;r.status='shown';log.push('restore '+id);},
+ talk:async(id,t,h)=>{log.push(`talk ${h.length} ${t}`);return {reply:'Start with the first city and read until one of them stays with you.',noted:/love/i.test(t)?'Loves books built from short pieces':null};},
  seeAlso:(id,kind)=>{const r=recs.find(x=>x.id===id)!;let p=shelf().filter(x=>x.id!==id);if(kind==='shorter')p=p.filter(x=>x.minutes!<r.minutes!).sort((a,b)=>a.minutes!-b.minutes!);return p.slice(0,2);},
  shelf:c=>c==='books'?shelf():[],allowed:()=>true,menu:()=>log.push('menu'),notice:t=>log.push('notice '+t),error:e=>log.push('error '+String(e)),
  commit:async c=>{log.push('commit '+c.map(x=>x.type).join(','));},prompt:async(t)=>{log.push('prompt '+t);return answer();},confirm:async()=>true,
