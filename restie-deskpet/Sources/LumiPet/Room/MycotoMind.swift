@@ -404,6 +404,7 @@ enum MycotoCharacter {
 
     /// Everything she knows right now, written for a prompt.
     static func context() -> String {
+        if let shared = SecondBrainLink.client.contextText() { return shared }
         var parts: [String] = []
         let hobbies = HobbyBook.shared.hobbies.prefix(6).map { hobby -> String in
             var bit = "\(hobby.name) — next bit: \(hobby.restart)"

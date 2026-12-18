@@ -98,3 +98,10 @@ Room pack is the cleaned assembled scene plus Batch 1 window skies in `art/incom
 ## Not built yet
 
 Asset pipeline, notebook UI (`mycoto://` tabs), privacy layer.
+
+
+## Second Brain bridge (18 December 2026)
+
+The corkboard now has **Second Brain · goals & what next**. It reads Personal System/Context/context.json, shows shared goals and saved activities, and publishes explicit outcomes under Events/restie-deskpet/. It works while Obsidian is closed; changes are consolidated when Second Brain next runs. It does not generate new AI suggestions itself.
+
+When a shared snapshot is available, MycotoCharacter.context uses its permission-filtered personal context and VaultBrain skips the old scan and inferred-interest/stuck-guess offers. Existing local promises, milestones, keepsakes and history are preserved, not silently converted or deleted. See ../shared/PET-INTEGRATION.md for the tested bridge and remaining legacy migration boundary.

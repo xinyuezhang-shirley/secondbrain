@@ -125,6 +125,7 @@ final class VaultBrain {
     }
 
     func offerStuckMail(world: LifeWorld) {
+        if SecondBrainLink.available { return }
         guard StuckSense.isStuck(world) else { return }
         if unreadReply() != nil { return }
         let day = LifeMemory.dayStamp(world.now)
@@ -175,6 +176,7 @@ final class VaultBrain {
     }
 
     func offerLearnMail() {
+        if SecondBrainLink.available { return }
         if unreadReply() != nil { return }
         guard let next = book.nextInferred() else { return }
         if book.letters.contains(where: { $0.kind == "learn" && $0.claim == next.id }) { return }
@@ -224,6 +226,7 @@ final class VaultBrain {
     }
 
     func start() {
+        if SecondBrainLink.available { phase = .idle; notify(); return }
         book = MemoryBook.load()
         dismissLifeMail()
         dismissLearnMail()
@@ -309,6 +312,7 @@ final class VaultBrain {
     }
 
     private func applyScan(_ scanned: MemoryBook) {
+        if SecondBrainLink.available { phase = .idle; notify(); return }
         book = scanned
         book.save()
         InterestsNote.syncGuesses(book: book)

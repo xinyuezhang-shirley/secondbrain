@@ -1,10 +1,12 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// Desk → corkboard and hobby pages. Shelf → keepsakes. Mailbox → reminders.
 final class LoopPanels {
     let board = CardPanel()
     let shelf = CardPanel()
     let mail = CardPanel()
+    private let secondBrain = SecondBrainPanel()
     weak var room: NSWindow?
 
     private var pageHobbyId: String?
@@ -53,6 +55,9 @@ final class LoopPanels {
 
     private func buildBoard(_ b: CardBuilder) {
         let loop = HobbyLoop.shared
+        b.chips([("Second Brain · goals & what next", { [weak self] in
+            guard let self else { return }; self.secondBrain.room = self.room; self.secondBrain.show()
+        })], primary: true)
         b.section("this week")
         let notes = loop.thisWeek.map { p -> (title: String, sub: String, action: () -> Void) in
             let name = loop.hobby(p.hobbyId)?.name ?? ""
