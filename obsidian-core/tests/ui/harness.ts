@@ -1,3 +1,4 @@
+import {authoredDraft} from '../../src/planning';
 // Browser harness: renders the real plugin UI with a fake port and verified sample records. No vault access.
 import {ArchiveUI,type UIPort,type Mode} from '../../src/plugin/ui';
 import type {Activity,Recommendation,State} from '../../src/types';
@@ -16,6 +17,7 @@ const log:string[]=(window as any).sbLog=[];
 const shelf=()=>state.recommendations.filter(r=>!['finished','hidden','not_interested'].includes(r.status));
 let ui:ArchiveUI;
 let suggestions:Activity[]=[];
+let steps:{goal_id:string;goal:string;step:string;minutes:number|null;why:string}[]=[];
 const answer=()=>(window as any).sbAnswer??null;
 const port:UIPort={state:()=>state,readOnly:()=>false,working:()=>false,status:()=>'',busy:()=>false,resource:p=>'covers/'+p.split('/').pop(),
  open:(m:Mode)=>{ui.mode=m;ui.render();},settings:()=>log.push('settings'),
@@ -28,7 +30,10 @@ const port:UIPort={state:()=>state,readOnly:()=>false,working:()=>false,status:(
  talk:async(id,t,h)=>{log.push(`talk ${h.length} ${t}`);return {reply:'Start with the first city and read until one of them stays with you.',noted:/love/i.test(t)?'Loves books built from short pieces':null};},
  seeAlso:(id,kind)=>{const r=recs.find(x=>x.id===id)!;let p=shelf().filter(x=>x.id!==id);if(kind==='shorter')p=p.filter(x=>x.minutes!<r.minutes!).sort((a,b)=>a.minutes!-b.minutes!);return p.slice(0,2);},
  shelf:c=>c==='books'?shelf():[],allowed:()=>true,menu:()=>log.push('menu'),notice:t=>log.push('notice '+t),error:e=>log.push('error '+String(e)),
- commit:async c=>{log.push('commit '+c.map(x=>x.type).join(','));},prompt:async(t)=>{log.push('prompt '+t);return answer();},confirm:async()=>true,
+ firstSteps:()=>steps,suggestFirstSteps:async()=>{steps=state.goals.filter(g=>g.status==='active'&&!g.sensitive&&!g.next_step&&!g.months.length&&!g.plans?.length).slice(0,3).map(g=>({goal_id:g.id,goal:g.title,step:'List the three things '+g.title.toLowerCase()+' should show first, in its note.',minutes:15,why:'Builds on the goal you set.'}));log.push('first steps');},
+ acceptFirstStep:async(id,step)=>{const g=state.goals.find(g=>g.id===id)!;g.next_step=step??steps.find(x=>x.goal_id===id)!.step;steps=steps.filter(x=>x.goal_id!==id);log.push('step '+id);},skipFirstStep:id=>{steps=steps.filter(x=>x.goal_id!==id);log.push('skip '+id);},
+ proposePlan:async id=>{const g=state.goals.find(g=>g.id===id)!;g.draft_plan=authoredDraft(g);g.plan_state='awaiting_approval';log.push('plan draft');},savePlan:async(id,p)=>{state.goals.find(g=>g.id===id)!.draft_plan=p;},approvePlan:async id=>{const g=state.goals.find(g=>g.id===id)!;g.draft_plan!.approved_at=new Date().toISOString();g.plans=[...(g.plans??[]),g.draft_plan!];g.active_plan_id=g.draft_plan!.id;g.draft_plan=null;g.plan_state='approved';log.push('plan approved');},
+ commit:async c=>{for(const x of c)if(x.type==='goal.updated'){const i=state.goals.findIndex(g=>g.id===x.ref);state.goals[i]=x.data.record as any;}log.push('commit '+c.map(x=>x.type).join(','));},prompt:async(t)=>{log.push('prompt '+t);return answer();},confirm:async()=>true,
  openNote:p=>log.push('open '+p),openTarget:t=>log.push('target '+t),learn:async()=>({read:2,learned:1}),statistics:()=>null,
  annualPlans:y=>[{path:`Plans/Annual Plans/${y}/Plan.md`,title:`${y} Plan`}],
  suggest:async()=>{suggestions=acts;log.push('suggest');},suggestions:()=>suggestions,nextStatus:()=>'',

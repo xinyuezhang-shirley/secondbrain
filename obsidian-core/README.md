@@ -1,6 +1,6 @@
 # Second Brain
 
-A calm, archival home for interests, goals and things worth trying. Version 0.5.0: the version 1 data layer, the design preview and the Obsidian plugin (Index, Discovery, What Next, Goals, Memory, Pinned) with a versioned API for the Obsidian deskpet. Both deskpets now consume its prepared activity pool and goal progress through the shared contract.
+A calm, archival home for interests, goals and things worth trying. Version 0.6.0: the version 1 data layer, the design preview and the Obsidian plugin (Index, Discovery, What Next, Goals, Memory, Pinned) with a versioned API for the Obsidian deskpet. Both deskpets now consume its prepared activity pool and goal progress through the shared contract.
 
 ## Development
 
@@ -20,6 +20,8 @@ One archive view switches between Index, Discovery and Pinned (ribbon icons and 
 
 **What Next** takes time, mode and energy, reads the matching project notes so a novel suggestion names a real scene, and returns 3 to 5 concrete activities. Let's do it opens the note or link; Add to today appends `- [ ] …` to Tasks/Task Inbox.md exactly like the deskpet; Maybe later and Not today are logged. Without a key or offline it offers suggestions built from your own plans. It only runs when you ask.
 
-**API**: `app.plugins.plugins['second-brain'].api`, version 1.1.0, documented in shared/INTEGRATION.md.
+**API**: `app.plugins.plugins['second-brain'].api`, version 1.2.0, documented in shared/INTEGRATION.md.
 
 See docs/CHECKPOINT.md for the current review state, docs/INSPECTION.md for the vault findings, and shared/INTEGRATION.md for the cross-app contract.
+
+Planning 0.6.0 adds editable goal workspaces, draft/approval/version history, approved-template allocation, learning evidence and memory review. See [the planning checkpoint](docs/PLANNING.md) and [the shared contract](../shared/INTEGRATION.md#planning-and-memory-contract-core-060--api-120).

@@ -1,13 +1,18 @@
+import {workspace} from './goal-workspace';
+import {latestPlan} from '../planning';
 import type {Activity,Goal,Hobby,Memory,State} from '../types';
 import {el,btn,longDate,shortDate} from './dom';
-import {kindLabel,memoryOps,type Change} from '../memory/memory';
-import {goalOps,goalTypeLabel,hobbyStatusLabel,currentObjective,notRevisited,monthlyReview,annualReview,MONTH_NAMES,type Review} from '../goals/goals';
+import {kindLabel,memoryOps,memoryConflicts,type Change} from '../memory/memory';
+import {goalOps,goalTypeLabel,hobbyStatusLabel,currentObjective,notRevisited,monthlyReview,annualReview,MONTH_NAMES,nextPiece,planLabel,type Review} from '../goals/goals';
 import {modeLabel,type Minutes,type NextMode} from '../next/next';
 import type {MenuItem} from './ui';
 
 export type Field={key:string;label:string;type:'text'|'textarea'|'select';value?:string;options?:[string,string][]};
 /** What the three later views need from the host. The browser harness provides a fake. */
 export type ViewPort={
+ findPlanResources?:(id:string)=>Promise<void>;
+ firstSteps?:()=>import('../goals/first-steps').FirstStep[];suggestFirstSteps?:()=>Promise<unknown>;acceptFirstStep?:(id:string,step?:string)=>Promise<void>;skipFirstStep?:(id:string)=>void;
+ proposePlan?:(id:string,manual?:boolean)=>Promise<void>;savePlan?:(id:string,plan:import('../planning').GoalPlan)=>Promise<void>;approvePlan?:(id:string)=>Promise<void>;
  state:()=>State;readOnly:()=>boolean;working:()=>boolean;
  commit:(changes:Change[])=>Promise<unknown>;
  prompt:(title:string,fields:Field[],submit:string)=>Promise<Record<string,string>|null>;
@@ -17,26 +22,28 @@ export type ViewPort={
  learn:()=>Promise<{read:number;learned:number}>;statistics:()=>[string,number][]|null;
  annualPlans:(year:number)=>{path:string;title:string}[];
  suggest:(minutes:Minutes,mode:NextMode,energy:Activity['energy'])=>Promise<unknown>;suggestions:()=>Activity[];nextStatus:()=>string;
- record:(id:string,outcome:'accepted'|'dismissed'|'completed',feedback?:string)=>Promise<void>;addToToday:(id:string)=>Promise<void>;
+ record:(id:string,outcome:'accepted'|'started'|'deferred'|'dismissed'|'completed',feedback?:string,evidence?:string)=>Promise<void>;addToToday:(id:string)=>Promise<void>;
 };
 type Ctx={port:ViewPort;action:(fn:()=>Promise<unknown>)=>Promise<void>;render:()=>void};
 const cap=(s:string)=>s?s[0].toUpperCase()+s.slice(1).replaceAll('_',' '):s;
 function group(title:string,count:string|null,body:HTMLElement[]){const sec=el('section','shelf-group'),h=el('div','group-heading');h.append(el('h2','',title));if(count!==null)h.append(el('span','meta',count));sec.append(h,...body);return sec;}
 
 // ---------- IV. Memory ----------
-export function memoryView(ctx:Ctx,filter:{retired:boolean}):HTMLElement{
+export function memoryView(ctx:Ctx,filter:{retired:boolean;query?:string}):HTMLElement{
  const {port}=ctx,s=port.state(),ro=port.readOnly(),wrap=el('div','sb-memory');
  const tools=el('div','sb-toolbar');
  const teach=btn('Teach a preference','label',()=>ctx.action(async()=>{
-  const v=await port.prompt('Teach a preference',[{key:'statement',label:'In your words',type:'textarea'},{key:'kind',label:'Kind',type:'select',options:[['interest','Interest'],['preference','Preference'],['dislike','Dislike'],['constraint','Constraint']]},{key:'profile',label:'Profile',type:'select',options:[['enjoyment','Enjoyment: what you naturally like'],['awareness','Awareness: what you choose to stay informed about']]},{key:'domain',label:'Subject (one word)',type:'text',value:'general'}],'Remember');
-  if(v?.statement?.trim())await port.commit([memoryOps.teach(v.statement,v.domain,v.profile as Memory['profile'],v.kind as 'interest')]);
+  const v=await port.prompt('Teach a preference',[{key:'statement',label:'One precise statement per line, in your words',type:'textarea'},{key:'kind',label:'Kind',type:'select',options:[['interest','Interest'],['preference','Preference'],['dislike','Dislike'],['constraint','Constraint']]},{key:'profile',label:'Profile',type:'select',options:[['enjoyment','Enjoyment: what you naturally like'],['awareness','Awareness: what you choose to stay informed about']]},{key:'domain',label:'Subject (one word)',type:'text',value:'general'}],'Remember');
+  if(v?.statement?.trim())await port.commit(v.statement.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>memoryOps.teach(t,v.domain,v.profile as Memory['profile'],v.kind as 'interest')));
  }));teach.disabled=ro;
  const learn=btn(port.working()?'Reading':'Learn from recent notes','text',()=>ctx.action(async()=>{const r=await port.learn();port.notice(r.read?`Read ${r.read} changed note${r.read===1?'':'s'}; ${r.learned} new guess${r.learned===1?'':'es'} to review.`:'No changed notes since the last pass.');}));
  learn.disabled=ro||s.settings.paused||port.working();
- tools.append(teach,learn);wrap.append(tools);
- const live=s.memory.filter(m=>m.status!=='retired');
+ const search=el('input','sb-memory-search');search.type='search';search.placeholder='Search memories';search.value=filter.query??'';search.onchange=()=>{filter.query=search.value;ctx.render();};tools.append(teach,learn,search);wrap.append(tools);
+ const live=s.memory.filter(m=>m.status!=='retired'&&(!filter.query||[m.statement,m.domain,m.source].join(' ').toLowerCase().includes(filter.query.toLowerCase())));
+ const conflicts=memoryConflicts(live);if(conflicts.length){const list=el('div');for(const [a,b] of conflicts)list.append(el('p','',`Possible conflict: “${a.statement}” / “${b.statement}”. Review their sources and edit or retire the outdated statement below.`));wrap.append(group('Conflicts to resolve',null,[list]));}
  if(!live.length)wrap.append(el('p','sb-empty','Nothing remembered yet.'));
- const guesses=live.filter(m=>m.source==='inferred');
+ const guesses=live.filter(m=>m.source==='inferred'&&m.review_state!=='deferred');
+ const deferred=live.filter(m=>m.review_state==='deferred');if(deferred.length)wrap.append(group('Deferred review',null,[grid(ctx,deferred)]));
  if(guesses.length)wrap.append(group('Guesses to review',String(guesses.length).padStart(2,'0'),[grid(ctx,guesses)]));
  for(const kind of Object.keys(kindLabel) as Memory['kind'][]){
   const items=live.filter(m=>m.kind===kind&&m.source!=='inferred');if(!items.length)continue;
@@ -64,9 +71,13 @@ function memoryCard(ctx:Ctx,m:Memory,i:number){
  card.append(evidence);
  if(m.status!=='active')card.append(el('span','status-label',m.status.toUpperCase()));
  const bottom=el('div','card-bottom');
+ if(m.source==='inferred'){bottom.append(btn('Confirm','label',()=>ctx.action(()=>port.commit([memoryOps.confirm(m)]))),btn('Edit & confirm','text',()=>ctx.action(async()=>{const v=await port.prompt('Edit and confirm',[{key:'statement',label:'What is true?',type:'textarea',value:m.statement}],'Confirm');if(v?.statement.trim())await port.commit([memoryOps.confirm({...m,statement:v.statement.trim()})]);})),btn('Reject','text',()=>ctx.action(()=>port.commit([memoryOps.review(m,'rejected')]))),btn('Defer','text',()=>ctx.action(()=>port.commit([memoryOps.review(m,'deferred')]))));}
  const edit=btn('Edit','label',()=>ctx.action(async()=>{const v=await port.prompt('Edit memory',[{key:'statement',label:'Statement',type:'textarea',value:m.statement}],'Save');if(v?.statement?.trim()&&v.statement!==m.statement)await port.commit([memoryOps.edit(m,v.statement)]);}));edit.disabled=ro;
  const more=btn('More','text',e=>port.menu(e,[
   ...(m.source!=='explicit'?[{title:'Confirm this is true',disabled:ro,action:()=>ctx.action(()=>port.commit([memoryOps.confirm(m)]))}]:[]),
+  {title:'Split into precise statements',disabled:ro,action:()=>ctx.action(async()=>{const v=await port.prompt('Review atomic statements',[{key:'statements',label:'One precise statement per line. Confirm only what is true.',type:'textarea',value:m.statement}],'Confirm statements');const parts=v?.statements.split('\n').map(x=>x.trim()).filter(Boolean);if(parts&&parts.length>1)await port.commit([...parts.map(statement=>{const id='mem-'+crypto.randomUUID(),at=new Date().toISOString();return {type:'memory.updated',ref:id,data:{record:{...m,id,statement,created:at,updated:at,source:'explicit',confidence:1,status:'active',review_state:'confirmed',last_confirmed:at.slice(0,10)},confirmed:true}};}),memoryOps.status(m,'retired')]);})},
+  {title:'Make private',disabled:ro||m.sensitive,action:()=>ctx.action(()=>port.commit([memoryOps.private(m)]))},
+  {title:'Scope & dates',disabled:ro,action:()=>ctx.action(async()=>{const v=await port.prompt('Memory scope',[{key:'temporal',label:'When is this true? (e.g. this month, ongoing)',type:'text',value:m.temporal_scope??''},{key:'contexts',label:'Recommendation contexts, comma separated',type:'text',value:(m.recommendation_contexts??[]).join(', ')},{key:'applications',label:'Applicable apps, comma separated (blank = shared)',type:'text',value:(m.applications??[]).join(', ')}],'Save');if(v)await port.commit([{type:'memory.updated',ref:m.id,data:{record:{...m,temporal_scope:v.temporal,recommendation_contexts:v.contexts.split(',').map(x=>x.trim()).filter(Boolean),applications:v.applications.split(',').map(x=>x.trim()).filter(Boolean)},confirmed:m.source==='explicit'}}]);})},
   {title:'Mark temporary',disabled:ro||m.status==='temporary',action:()=>ctx.action(()=>port.commit([memoryOps.status(m,'temporary')]))},
   {title:'Pause',disabled:ro||m.status==='paused',action:()=>ctx.action(()=>port.commit([memoryOps.status(m,'paused')]))},
   {title:'Make current',disabled:ro||m.status==='active',action:()=>ctx.action(()=>port.commit([memoryOps.status(m,'active')]))},
@@ -79,8 +90,10 @@ function memoryCard(ctx:Ctx,m:Memory,i:number){
 
 // ---------- III. Goals ----------
 export type GoalsTab='now'|'month'|'year';
-export function goalsView(ctx:Ctx,nav:{tab:GoalsTab;year:number;month:number}):HTMLElement{
+export function goalsView(ctx:Ctx,nav:{tab:GoalsTab;year:number;month:number;goalId?:string;attempted?:string[]}):HTMLElement{
  const {port}=ctx,s=port.state(),wrap=el('div','sb-goals');
+ if(nav.goalId){const g=s.goals.find(g=>g.id===nav.goalId);if(g)return workspace(ctx,g,()=>{delete nav.goalId;ctx.render();});delete nav.goalId;}
+ const openGoal=(g:Goal)=>{nav.goalId=g.id;ctx.render();};
  const tabs=el('nav','category-tabs sb-subtabs');tabs.setAttribute('role','tablist');
  for(const [id,label] of [['now','Now'],['month','Monthly review'],['year','Year in review']] as [GoalsTab,string][]){const b=el('button','category-tab',label);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(nav.tab===id));b.onclick=()=>{nav.tab=id;ctx.render();};tabs.append(b);}
  wrap.append(tabs);
@@ -92,7 +105,7 @@ export function goalsView(ctx:Ctx,nav:{tab:GoalsTab;year:number;month:number}):H
   if(nav.tab==='year'){const plans=port.annualPlans(nav.year);if(plans.length){const list=el('ul','sb-plain');for(const p of plans){const li=el('li');li.append(btn(p.title,'text',()=>port.openNote(p.path)));list.append(li);}wrap.append(group('What you planned',null,[list]));}}
   return wrap;
  }
- wrap.append(goalsNow(ctx));return wrap;
+ wrap.append(goalsNow(ctx,openGoal));return wrap;
 }
 function reviewView(r:Review){
  const cols=el('div','sb-review');
@@ -103,36 +116,86 @@ function reviewView(r:Review){
  }
  return cols;
 }
-function goalsNow(ctx:Ctx){
- const {port}=ctx,s=port.state(),ro=port.readOnly(),now=new Date(),wrap=el('div');
+const AREAS:[string,Goal['type'][]][]=[['Creative work',['creative_project']],['Learning and exploring',['learning','exploration','experience']],['Life and career',['outcome','life_admin']],['Everyday practices',['practice']]];
+const areaOf=(g:Goal)=>AREAS.find(([,t])=>t.includes(g.type))?.[0]??'Other';
+function goalsNow(ctx:Ctx,openGoal:(g:Goal)=>void){
+ const {port}=ctx,s=port.state(),ro=port.readOnly(),now=new Date(),wrap=el('div','sb-goals-now');
  const tools=el('div','sb-toolbar');
  const add=btn('Add a goal','label',()=>ctx.action(async()=>{const v=await port.prompt('Add a goal',[{key:'title',label:'Title',type:'text'},{key:'type',label:'Type',type:'select',options:Object.entries(goalTypeLabel).map(([k,l])=>[k,l.replace(/s$/,'')])}],'Add');if(v?.title?.trim())await port.commit([goalOps.create(v.title,v.type as Goal['type'])]);}));add.disabled=ro;
  tools.append(add);wrap.append(tools);
- const active=s.goals.filter(g=>g.status==='active');
- const journeys=active.filter(g=>g.months.length);
- if(journeys.length)wrap.append(group('Learning journeys',null,journeys.map(g=>journey(ctx,g,now))));
- const projects=active.filter(g=>!g.months.length);
- for(const type of Object.keys(goalTypeLabel) as Goal['type'][]){
-  const items=projects.filter(g=>g.type===type);if(!items.length)continue;
-  const grid=el('div','memory-grid');items.forEach((g,i)=>grid.append(goalCard(ctx,g,i)));
-  wrap.append(group(type==='learning'&&journeys.length?'Also learning':goalTypeLabel[type],String(items.length).padStart(2,'0'),[grid]));
+ const active=s.goals.filter(g=>g.status==='active'&&!['paused','archived'].includes(g.plan_state??'')).sort((a,b)=>(b.priority??3)-(a.priority??3));
+ const piece=new Map(active.map(g=>[g.id,nextPiece(g,now)]));
+ const logProgress=(g:Goal)=>ctx.action(async()=>{const v=await port.prompt(`Progress on ${g.title}`,[{key:'progress',label:'What happened? A sentence is enough.',type:'textarea',value:''}],'Save');if(v?.progress?.trim())await port.commit([goalOps.progress(g,v.progress.trim(),false)]);});
+ // This week: at most three goals that have a real next piece. Approved plans and this month's objective first.
+ const rank=(g:Goal)=>{const p=piece.get(g.id)!,o=currentObjective(g,now);return (p.source==='plan'?6:0)+(o&&!o.upcoming?5:0)+(p.source==='step'?3:0)+(g.priority??3);};
+ const focus=active.filter(g=>!g.sensitive&&piece.get(g.id)!.source!=='none').sort((a,b)=>rank(b)-rank(a)).slice(0,3);
+ const review=active.filter(g=>g.draft_plan);
+ if(review.length){const p=el('p','sb-notice');p.append(document.createTextNode(`${review.length===1?'A plan is':`${review.length} plans are`} ready for you to look over: `));review.forEach((g,i)=>{if(i)p.append(document.createTextNode(', '));p.append(btn(g.title,'text',()=>openGoal(g)));});wrap.append(p);}
+ if(focus.length){
+  const grid=el('div','sb-focus-grid');
+  for(const g of focus){
+   const p=piece.get(g.id)!,o=currentObjective(g,now),card=el('article','paper sb-focus');
+   const meta=[areaOf(g),o?o.label:'',p.total?`${p.done} of ${p.total} done`:''].filter(Boolean).join(' / ');
+   const title=el('button','sb-focus-title');title.type='button';title.append(el('h2','',g.title));title.onclick=()=>openGoal(g);
+   card.append(el('span','meta',meta),title);
+   if(p.milestone&&p.source!=='step')card.append(el('p','sb-focus-stage',p.milestone));
+   card.append(el('p','sb-piece-label','Next small piece'),el('p','sb-piece',p.text+(p.minutes?` (${p.minutes} min)`:'')));
+   if(p.total){const bar=el('span','sb-bar');const fill=el('span');fill.style.width=`${Math.round(p.done/p.total*100)}%`;bar.append(fill);bar.setAttribute('aria-hidden','true');card.append(bar);}
+   const row=el('div','card-bottom'),open=btn('Open','label',()=>openGoal(g)),log=btn('Log progress','text',()=>logProgress(g));log.disabled=ro;row.append(open,log);card.append(row);grid.append(card);
+  }
+  wrap.append(group('This week',null,[grid]));
  }
- const hob=el('ul','sb-plain sb-hobbies');
- for(const h of s.hobbies.filter(h=>!h.sensitive)){
+ // Goals with nothing concrete next: one explicit call proposes a first step for each. Nothing is saved until accepted.
+ const missing=active.filter(g=>!g.sensitive&&piece.get(g.id)!.source==='none');
+ const proposals=(port.firstSteps?.()??[]).filter(p=>missing.some(g=>g.id===p.goal_id));
+ if(port.suggestFirstSteps&&(missing.length||proposals.length)){
+  const body:HTMLElement[]=[];
+  const intro=el('p','sb-intro',proposals.length?'Keep the ones that feel right. Nothing changes until you do.':`${missing.length} ${missing.length===1?'goal has':'goals have'} no next step yet. Ask for one small, concrete first step each; you choose which to keep.`);body.push(intro);
+  if(proposals.length){
+   const ul=el('ul','sb-steps');
+   for(const p of proposals){
+    const g=missing.find(g=>g.id===p.goal_id)!,li=el('li','sb-step');
+    li.append(el('span','meta',areaOf(g)),el('p','sb-journey-title',p.goal),el('p','sb-piece',p.step+(p.minutes?` (${p.minutes} min)`:'')));
+    if(p.why)li.append(el('p','why',p.why));
+    const row=el('div','card-bottom');
+    const use=btn('Use this step','label',()=>ctx.action(()=>port.acceptFirstStep!(g.id)));use.disabled=ro;
+    const edit=btn('Edit first','text',()=>ctx.action(async()=>{const v=await port.prompt(p.goal,[{key:'step',label:'Next step',type:'textarea',value:p.step}],'Save');if(v?.step?.trim())await port.acceptFirstStep!(g.id,v.step.trim());}));edit.disabled=ro;
+    row.append(use,edit,btn('Skip','text',()=>{port.skipFirstStep!(g.id);ctx.render();}));li.append(row);ul.append(li);
+   }
+   body.push(ul);
+  }
+  const ask=btn(port.working()?'Thinking of first steps…':proposals.length?'Suggest again':'Suggest first steps','label',()=>ctx.action(async()=>{await port.suggestFirstSteps!();}));ask.disabled=ro||port.working();
+  const tb=el('div','sb-toolbar');tb.append(ask);body.push(tb);
+  wrap.append(group('Ready for a first step',String(missing.length).padStart(2,'0'),body));
+ }
+ // Every other goal: one readable line each, grouped by area.
+ const rest=active.filter(g=>!focus.includes(g));
+ for(const [label,types] of AREAS){
+  const gs=rest.filter(g=>types.includes(g.type));if(!gs.length)continue;
+  const ul=el('ul','sb-journeys');
+  for(const g of gs){
+   const p=piece.get(g.id)!,li=el('li'),b=el('button','sb-journey');b.type='button';b.onclick=()=>openGoal(g);
+   b.append(el('span','sb-journey-title',g.title),el('span','sb-journey-next',p.source==='none'?(g.type==='practice'?'Keep a rhythm that fits your week.':'No next step yet'):p.text),el('span','meta',planLabel(g)));
+   li.append(b);ul.append(li);
+  }
+  wrap.append(group(label,String(gs.length).padStart(2,'0'),[ul]));
+ }
+ const hobbies=s.hobbies.filter(h=>!h.sensitive),hob=el('ul','sb-plain sb-hobbies');
+ for(const h of hobbies){
   const li=el('li'),sel=el('select','sb-filter');sel.setAttribute('aria-label',h.title+' status');sel.disabled=ro;
   for(const [k,l] of Object.entries(hobbyStatusLabel)){const o=el('option','',l);o.value=k;o.selected=k===h.status;sel.append(o);}
   sel.onchange=()=>ctx.action(()=>port.commit([goalOps.hobby(h,sel.value as Hobby['status'])]));
   li.append(el('span','',h.title),sel);hob.append(li);
  }
- wrap.append(group('Hobbies',null,[hob]));
+ const hd=el('details','sb-fold'),hs=el('summary');hs.append(el('span','','Hobbies'),el('span','meta',hobbies.map(h=>h.title).slice(0,4).join(', ')+(hobbies.length>4?'…':'')));hd.append(hs,hob);wrap.append(hd);
  const quiet=notRevisited(s,now);
- if(quiet.length){const ul=el('ul','sb-plain');for(const q of quiet.slice(0,8))ul.append(el('li','',`${q.title}, last touched ${shortDate(q.since)}`));wrap.append(group('Not revisited lately',null,[ul]));}
+ if(quiet.length){const qd=el('details','sb-fold'),qs=el('summary');qs.append(el('span','','Resting for a while'),el('span','meta',String(quiet.length)));const ul=el('ul','sb-plain');for(const q of quiet.slice(0,12))ul.append(el('li','',`${q.title}, last touched ${shortDate(q.since)}`));qd.append(qs,ul);wrap.append(qd);}
  const acc=[...s.accomplishments].filter(a=>!a.sensitive).sort((a,b)=>b.created.localeCompare(a.created)).slice(0,8);
  const ul=el('ul','sb-plain');if(acc.length)acc.forEach(a=>ul.append(el('li','',`${shortDate(a.created)}  ${a.title}`)));else ul.append(el('li','sb-empty','Nothing recorded yet.'));
  const all=btn('All accomplishments','text',()=>port.openNote('Personal System/Goals/Accomplishments.md'));
  wrap.append(group('Recent accomplishments',null,[ul,all]));
- const paused=s.goals.filter(g=>g.status!=='active');
- if(paused.length){const grid=el('div','memory-grid');paused.forEach((g,i)=>grid.append(goalCard(ctx,g,i)));wrap.append(group('Paused, completed and retired',String(paused.length).padStart(2,'0'),[grid]));}
+ const paused=s.goals.filter(g=>g.status!=='active'||['paused','archived'].includes(g.plan_state??''));
+ if(paused.length){const ul2=el('ul','sb-journeys');for(const g of paused){const li=el('li'),b=el('button','sb-journey');b.type='button';b.onclick=()=>openGoal(g);b.append(el('span','sb-journey-title',g.title),el('span','sb-journey-next',g.progress||''),el('span','meta',g.status==='active'?planLabel(g):g.status));li.append(b);ul2.append(li);}wrap.append(group('Paused, completed and retired',String(paused.length).padStart(2,'0'),[ul2]));}
  return wrap;
 }
 function journey(ctx:Ctx,g:Goal,now:Date){
@@ -186,7 +249,7 @@ export function nextView(ctx:Ctx,form:NextForm):HTMLElement{
  f.onsubmit=e=>{e.preventDefault();void ctx.action(()=>port.suggest(form.minutes,form.mode,form.energy));};
  wrap.append(f,el('p','meta sb-when',`${DAYS[now.getDay()]} ${partOfDay(now.getHours())}, ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`));
  const status=port.nextStatus();if(status)wrap.append(el('p','sb-status',status));
- const items=port.suggestions().length?port.suggestions():s.activities.filter(a=>a.status==='suggested'||a.status==='accepted').slice(-5);
+ const items=port.suggestions().length?port.suggestions():s.activities.filter(a=>a.status==='suggested'||a.status==='accepted'||a.status==='started').slice(-5);
  if(!items.length){wrap.append(el('p','sb-empty','Choose a little time and a mood.'));return wrap;}
  const grid=el('div','activity-grid');
  items.forEach((a,i)=>grid.append(activityCard(ctx,a,i)));wrap.append(grid);
@@ -199,13 +262,13 @@ function activityCard(ctx:Ctx,a:Activity,i:number){
  if(a.status!=='suggested')card.append(el('span','status-label',a.status==='accepted'?(a.feedback==='added_to_today'?'ADDED TO TODAY':'STARTED'):a.status==='completed'?'DONE':a.feedback==='not_today'?'NOT TODAY':'LATER'));
  const bottom=el('div','card-bottom');
  if(a.status==='suggested'){
-  const go=btn('Let’s do it','label',()=>ctx.action(async()=>{if(a.target)port.openTarget(a.target);await port.record(a.id,'accepted','opened');}));
+  const go=btn('Let’s do it','label',()=>ctx.action(async()=>{if(a.target)port.openTarget(a.target);await port.record(a.id,'started','opened');}));
   const today=btn('Add to today','label',()=>ctx.action(async()=>{await port.addToToday(a.id);port.notice('Added to your Task Inbox.');}));
-  const later=btn('Maybe later','text',()=>ctx.action(()=>port.record(a.id,'dismissed','later')));
+  const later=btn('Maybe later','text',()=>ctx.action(()=>port.record(a.id,'deferred','later')));
   const not=btn('Not today','text',()=>ctx.action(()=>port.record(a.id,'dismissed','not_today')));
   for(const b of [go,today,later,not]){b.disabled=ro;bottom.append(b);}
- }else if(a.status==='accepted'){
-  const done=btn('Done','label',()=>ctx.action(()=>port.record(a.id,'completed','done')));done.disabled=ro;bottom.append(done);
+ }else if(a.status==='accepted'||a.status==='started'){
+  const done=btn('Done','label',()=>ctx.action(async()=>{const v=a.plan_id?await port.prompt('Completion evidence',[{key:'evidence',label:a.completion_criteria||'What did you do or learn?',type:'textarea'}],'Record'):null;if(!a.plan_id||v)await port.record(a.id,'completed','done',v?.evidence||'');}));done.disabled=ro;bottom.append(done);
   if(a.target)bottom.append(btn('Open','text',()=>port.openTarget(a.target!)));
  }
  card.append(bottom);return card;

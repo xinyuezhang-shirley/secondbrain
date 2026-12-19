@@ -1,3 +1,4 @@
+import {calendarMinutes} from '../planning';
 import {App,FileSystemAdapter,ItemView,Menu,Modal,Notice,Plugin,PluginSettingTab,Setting,SuggestModal,TFile,WorkspaceLeaf,normalizePath} from 'obsidian';
 import {promises as fs} from 'node:fs';
 import os from 'node:os';
@@ -122,8 +123,8 @@ export default class SecondBrainPlugin extends Plugin{
    const secrets=():Secrets|undefined=>(this.app as App&{secretStorage?:Secrets}).secretStorage;
    const service=new DiscoveryService(store,new ClaudeClient(secrets,()=>this.data.model),new Catalog(port),new Library(port));
    await service.load();
-   if(!service.readOnly)await store.upgradeCompanionContract();
-   this.brain=new Brain(service,{notes:async()=>this.app.vault.getMarkdownFiles().map(f=>({path:f.path,mtime:f.stat.mtime,read:()=>this.app.vault.cachedRead(f)})),processInbox:fn=>port.processInbox(fn)},indexPort(vault));
+   if(!service.readOnly){await store.upgradeCompanionContract();await store.upgradePlanningContract();}
+   this.brain=new Brain(service,{notes:async()=>this.app.vault.getMarkdownFiles().map(f=>({path:f.path,mtime:f.stat.mtime,read:()=>this.app.vault.cachedRead(f)})),availableMinutes:async()=>{try{return calendarMinutes(JSON.parse(await fs.readFile(path.join(os.homedir(),'Library/Application Support/Mycoto/google-calendar.json'),'utf8')));}catch{return null;}},processInbox:fn=>port.processInbox(fn)},indexPort(vault));
    this.api=createAPI(this.brain);
    await this.importInterests();
    this.registerEvent(this.app.vault.on('modify',f=>{if(f.path==='Home/Interests.md')void this.importInterests();}));
@@ -198,8 +199,11 @@ export default class SecondBrainPlugin extends Plugin{
    learn:()=>brain.learn(),
    statistics:()=>svc.state.settings.local_statistics?localStatistics(this.app.vault.getMarkdownFiles().map(f=>f.path)):null,
    annualPlans:year=>this.app.vault.getMarkdownFiles().filter(f=>f.path.startsWith('Plans/Annual Plans/')&&(f.path.includes(String(year))||f.basename.includes(String(year)))).map(f=>({path:f.path,title:f.basename})),
+   findPlanResources:id=>brain.findPlanResources(id),
+   firstSteps:()=>brain.firstSteps,suggestFirstSteps:()=>brain.suggestFirstSteps(),acceptFirstStep:(id,step)=>brain.acceptFirstStep(id,step),skipFirstStep:id=>brain.skipFirstStep(id),
+   proposePlan:(id,manual)=>brain.proposePlan(id,manual),savePlan:(id,plan)=>brain.saveDraft(id,plan),approvePlan:id=>brain.approvePlan(id),
    suggest:(minutes,mode,energy)=>brain.suggest({minutes,mode,energy}),suggestions:()=>brain.lastSuggestions,nextStatus:()=>brain.nextStatus,
-   record:(id,o,f)=>brain.record(id,o,f),addToToday:id=>brain.addToToday(id),
+   record:(id,o,f,e)=>brain.record(id,o,f,e),addToToday:id=>brain.addToToday(id),
   };
  }
  async save(){await this.saveData(this.data);}
@@ -224,6 +228,8 @@ class SecondBrainSettings extends PluginSettingTab{
   new Setting(c).setName('Suggestions').setHeading();
   if(ro)c.createEl('p',{text:'This device reads the archive but does not write to it.'});
   new Setting(c).setName('Pause all inference and suggestions').addToggle(t=>t.setValue(s.paused).setDisabled(ro).onChange(v=>void update({paused:v})));
+  new Setting(c).setName('Daily learning and project budget').setDesc('Maximum minutes prepared across approved goals; rest and leisure remain optional.').addDropdown(d=>{for(const n of [15,30,45,60,90,120])d.addOption(String(n),n+' minutes');d.setValue(String(s.planning_preferences?.daily_minutes??45)).setDisabled(ro).onChange(v=>void update({planning_preferences:{learning_start:null,learning_end:null,...s.planning_preferences,daily_minutes:Number(v)}}));});
+  for(const [key,label] of [['learning_start','Preferred learning hours: from'],['learning_end','Preferred learning hours: until']] as const)new Setting(c).setName(label).addDropdown(d=>{d.addOption('','Unset');for(let h=0;h<24;h++)d.addOption(String(h),String(h).padStart(2,'0')+':00');d.setValue(s.planning_preferences?.[key]===null||s.planning_preferences?.[key]===undefined?'':String(s.planning_preferences[key])).setDisabled(ro).onChange(v=>void update({planning_preferences:{daily_minutes:45,learning_start:null,learning_end:null,...s.planning_preferences,[key]:v===''?null:Number(v)}}));});
   new Setting(c).setName('Shelf size').addSlider(sl=>sl.setLimits(4,16,1).setValue(s.shelf_size).setDynamicTooltip().setDisabled(ro).onChange(v=>void update({shelf_size:v,interest_count:Math.min(s.interest_count,v)})));
   new Setting(c).setName('From your interests').setDesc('Items per shelf; the rest are worth exploring.').addSlider(sl=>sl.setLimits(0,s.shelf_size,1).setValue(s.interest_count).setDynamicTooltip().setDisabled(ro).onChange(v=>void update({interest_count:v})));
   const labels:Record<keyof typeof s.weights,string>={interests:'Existing interests',goals:'Goals',emerging:'Emerging interests',novelty:'Novelty',dormant:'Dormant interests'};

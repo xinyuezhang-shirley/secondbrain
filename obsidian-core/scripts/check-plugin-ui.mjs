@@ -77,7 +77,15 @@ assert.ok((await page.locator('.activity-card').nth(1).textContent()).includes('
 await page.goto(url+'?mode=memory');assert.ok(await page.locator('.memory-card').count()>=10);assert.ok((await page.textContent('body')).includes('Guesses to review'));
 await page.evaluate(()=>{window.sbAnswer={statement:'Prefers short books on weeknights',kind:'preference',profile:'enjoyment',domain:'reading'};});
 await page.getByText('Teach a preference').click();assert.match((await page.evaluate(()=>window.sbLog)).join('|'),/commit preference\.stated/);
-await page.goto(url+'?mode=goals');assert.match(await page.textContent('.journey'),/BEGINS JANUARY 2027/);
+await page.goto(url+'?mode=goals');assert.ok(await page.locator('.sb-focus').count()>=1);assert.ok(await page.locator('.sb-journey').count()>5);
+assert.doesNotMatch(await sb(),/first steps/,'Opening Goals never asks for steps');
+await page.getByRole('button',{name:'Suggest first steps'}).click();await page.waitForTimeout(100);assert.ok(await page.locator('.sb-step').count()>=1,'First-step proposals appear');
+await page.locator('.sb-step').first().getByRole('button',{name:'Use this step'}).click();await page.waitForTimeout(100);assert.match(await sb(),/step goal-/);
+assert.ok(await page.locator('.sb-focus .sb-piece').first().evaluate(p=>p.textContent.trim().length>10),'Focus cards show a real next piece');
+await page.locator('.sb-focus-title',{hasText:'Financial'}).click();await page.waitForTimeout(100);assert.doesNotMatch(await sb(),/plan draft/,'Opening a goal never asks for a plan');
+assert.match(await page.textContent('.sb-goal-workspace'),/Your original monthly plan/);
+await page.getByText('Plan this with me',{exact:true}).click();await page.getByText('Keep this step',{exact:true}).first().waitFor();assert.match(await sb(),/plan draft/);
+await page.getByText('Keep this step',{exact:true}).first().click();await page.getByText('Use this plan',{exact:true}).click();assert.match(await sb(),/plan approved/);await page.screenshot({path:`${out}/goal-workspace.png`,fullPage:true});await page.getByText('← All goals',{exact:true}).click();
 await page.getByText('Monthly review').click();assert.equal(await page.locator('.sb-review-col').count(),3);
 await page.getByText('Year in review').click();assert.ok((await page.textContent('body')).includes('What you planned'));
 assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);

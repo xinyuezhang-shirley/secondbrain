@@ -43,7 +43,7 @@ export function parseActivities(text:string,req:Request,allowedNotes:Set<string>
  return out;
 }
 /** Offline fallback built only from your own plans: no model, no invented details. */
-export function localSuggestions(s:State,req:Request,excludeKnown=false):Suggestion[]{
+export function localSuggestions(s:State,req:Request,excludeKnown=false,leisureOnly=false):Suggestion[]{
  const now=req.now??new Date(),c=contextFor(s,now.toISOString(),0),m=Math.min(req.minutes,30),out:Suggestion[]=[];
  const add=(title:string,mode:NextMode,lane:'goal'|'curiosity'|'discovery',reason:string,target:string|null=null,goals:string[]=[],resource_title='',cover:string|null=null,recommendation_id?:string)=>out.push({title,headline:title.split(/[.;]/)[0],minutes:m,mode,energy:mode==='relax'?'low':req.energy,target,related_goals:goals,evidence:[],reason,lane,resource_title,cover,...(recommendation_id?{recommendation_id}:{})});
  for(const g of c.goals){
@@ -67,7 +67,7 @@ export function localSuggestions(s:State,req:Request,excludeKnown=false):Suggest
  add('Step away from the screen. Notice five sounds or shapes around you, with nothing to record.','relax','discovery','A little rest is a valid use of your time.');
  const dismissedResources=new Set(s.activities.filter(a=>a.status==='dismissed').flatMap(a=>a.recommendation_id?[a.recommendation_id]:[]));
  const rejected=new Set(s.activities.filter(a=>['dismissed','completed'].includes(a.status)).map(a=>a.title));
- const pool=out.filter(a=>(!a.recommendation_id||!dismissedResources.has(a.recommendation_id))&&(!excludeKnown||!s.activities.some(old=>old.title===a.title))&&!rejected.has(a.title)&&(req.mode==='surprise'||a.mode===req.mode)&&(req.energy===null||a.energy===null||a.energy===req.energy));
+ const pool=out.filter(a=>(!leisureOnly||!a.related_goals.length)&&(!a.recommendation_id||!dismissedResources.has(a.recommendation_id))&&(!excludeKnown||!s.activities.some(old=>old.title===a.title))&&!rejected.has(a.title)&&(req.mode==='surprise'||a.mode===req.mode)&&(req.energy===null||a.energy===null||a.energy===req.energy));
  const chosen:Suggestion[]=[];
  for(const lane of ['goal','curiosity','discovery']){const a=pool.find(a=>a.lane===lane);if(a)chosen.push(a);}
  for(const a of pool)if(!chosen.includes(a)&&chosen.length<5)chosen.push(a);

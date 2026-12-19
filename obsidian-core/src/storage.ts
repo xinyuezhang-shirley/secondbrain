@@ -153,6 +153,11 @@ export class BrainStore {
   await this.requireWriter();await this.locked(async()=>{await this.recover();const w=await this.json('System/writer.json');if(w.device_id!==expectedOwner)throw Error('Owner changed');const next={...w,device_id:newOwner,epoch:w.epoch+1,updated:at};validate('writer-file',next);await this.atomic('System/writer.json',next);});
  }
  /** Additive contract upgrade: preserve the pre-upgrade canonical files before new fields/events are written. */
+ async upgradePlanningContract():Promise<void>{
+  await this.requireWriter();const marker='System/planning-contract.json';
+  try{if((await this.json(marker)).revision===1)return;}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
+  const backup=await this.backupBeforeMigration();await this.locked(async()=>{await this.recover();const state=await this.readState(),processed:Processed=await this.json('Events/processed.json');await this.publish(state,{...processed,generation:processed.generation+1},new Date().toISOString());await this.atomic(marker,{schema_version:1,revision:1,api_version:'1.2.0',upgraded_at:new Date().toISOString(),backup:backup.split('/').pop()});});
+ }
  async upgradeCompanionContract():Promise<void>{
   await this.requireWriter();
   const marker='System/companion-contract.json';

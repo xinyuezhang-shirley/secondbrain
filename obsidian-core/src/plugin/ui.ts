@@ -46,7 +46,7 @@ const sourceLabel=(r:Recommendation)=>({openlibrary:'Open Library record',itunes
 const short=(t:string,n=26)=>t.length>n?t.slice(0,n-1).trimEnd()+'…':t;
 export class ArchiveUI{
  category:Category='books';private record:HTMLDialogElement|null=null;private toastEl:HTMLElement;private toastTimer=0;private active=false;private asideOpen=false;
- private memoryFilter={retired:false};private goalsNav:{tab:GoalsTab;year:number;month:number}={tab:'now',year:new Date().getFullYear(),month:new Date().getMonth()+1};private nextForm:NextForm={minutes:15,mode:'surprise',energy:null};
+ private memoryFilter={retired:false};private goalsNav:{tab:GoalsTab;year:number;month:number;goalId?:string;attempted?:string[]}={tab:'now',year:new Date().getFullYear(),month:new Date().getMonth()+1};private nextForm:NextForm={minutes:15,mode:'surprise',energy:null};
  constructor(readonly root:HTMLElement,readonly port:UIPort,public mode:Mode){
   root.classList.add('second-brain','archival');
   this.toastEl=el('div','toast');this.toastEl.setAttribute('role','status');this.toastEl.setAttribute('aria-live','polite');this.toastEl.hidden=true;

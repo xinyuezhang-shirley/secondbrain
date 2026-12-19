@@ -55,3 +55,36 @@ export const goalOps={
 /** IDs depend on exercise content, never array position; edits do not inherit old completion. */
 export function milestoneKey(month:number,text:string):string { return `${month}:${text.trim()}`; }
 export function milestones(g:Goal,now=new Date()) { const o=currentObjective(g,now);return (o?.month.exercises??[]).map(title=>({id:milestoneKey(o!.month.month,title),title,done:(g.completed_milestones??[]).includes(milestoneKey(o!.month.month,title))})); }
+
+export type NextPiece={text:string;source:'plan'|'step'|'month'|'none';minutes:number|null;milestone_id:string|null;milestone:string|null;done:number;total:number};
+/** The one small next action for a goal, used by every surface (Goals view, context.json, both pets).
+ * Approved plan first (first unfinished milestone whose prerequisites are done), then the user's own next step,
+ * then this month's (or, for an upcoming journey, the first month's) first unfinished exercise. Never invented. */
+export function nextPiece(g:Goal,now:Date=new Date()):NextPiece{
+ const done=new Set(g.completed_milestones??[]);
+ const plan=g.plans?.find(p=>p.id===g.active_plan_id&&p.approved_at);
+ if(plan&&['approved','in_progress'].includes(g.plan_state??'')){
+  const ms=plan.milestones.filter(m=>m.status==='approved');
+  const m=ms.find(m=>!done.has(m.id)&&m.prerequisites.every(p=>done.has(p)));
+  const count={done:ms.filter(m=>done.has(m.id)).length,total:ms.length};
+  if(m){const a=m.activities[0];return {text:a?a.instruction:m.title,source:'plan',minutes:a?a.minutes:null,milestone_id:m.id,milestone:m.title,...count};}
+  if(ms.length)return {text:'Every planned milestone is done. Add the next stage when you are ready.',source:'plan',minutes:null,milestone_id:null,milestone:null,...count};
+ }
+ if(g.next_step?.trim())return {text:g.next_step.trim(),source:'step',minutes:null,milestone_id:null,milestone:null,done:0,total:0};
+ const o=currentObjective(g,now);
+ if(o){
+  const steps=o.month.exercises.map(x=>({x,key:`${o.month.month}:${x.trim()}`}));
+  const open=steps.find(s=>!done.has(s.key));
+  if(open)return {text:open.x,source:'month',minutes:null,milestone_id:open.key,milestone:o.month.objective,done:steps.filter(s=>done.has(s.key)).length,total:steps.length};
+ }
+ return {text:'',source:'none',minutes:null,milestone_id:null,milestone:null,done:0,total:0};
+}
+/** Plain-language state of a goal's plan, without workflow jargon. */
+export function planLabel(g:Goal):'Plan ready to review'|'Planned'|'Ongoing practice'|'Paused'|'No plan yet'|'Monthly plan'{
+ if(g.draft_plan)return 'Plan ready to review';
+ if(['paused','archived'].includes(g.plan_state??''))return 'Paused';
+ if(['approved','in_progress'].includes(g.plan_state??''))return 'Planned';
+ if(g.type==='practice')return 'Ongoing practice';
+ if(g.months.length)return 'Monthly plan';
+ return 'No plan yet';
+}

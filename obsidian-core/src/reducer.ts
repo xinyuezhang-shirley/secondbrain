@@ -1,5 +1,6 @@
 import type { BrainEvent, State, Memory, Goal, Activity, Recommendation, Settings } from './types';
 import { createHash } from 'node:crypto';
+import {latestPlan} from './planning';
 import { milestoneKey } from './goals/goals';
 import { validate } from './schema';
 const terminal=new Set(['not_interested','finished','hidden']);
@@ -23,7 +24,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
   const id='mem-'+e.id;
   if(state.deleted_ids.includes(id)||isSuppressed(state,statement))return;
   if(state.memory.some(m=>m.id===id))return;
-  state.memory.push({id,created:e.at,updated:e.at,kind:source==='inferred'?'pattern':source==='feedback'?'preference':'interest',domain,statement,source,profile,confidence,status:'active',evidence:[e.id],last_confirmed:source==='explicit'?e.at.slice(0,10):null,sensitive,supersedes:null});
+  state.memory.push({id,created:e.at,updated:e.at,kind:source==='inferred'?'pattern':source==='feedback'?'preference':'interest',domain,statement,source,profile,confidence,status:'active',evidence:[e.id],last_confirmed:source==='explicit'?e.at.slice(0,10):null,sensitive,supersedes:null,review_state:source==='inferred'?'pending':'confirmed',privacy_scope:sensitive?'private':'shared',last_observed:e.at,temporal_scope:'',applications:[],recommendation_contexts:[]});
  };
  const complete=(e:BrainEvent,title:string,goal_id:string|null,sensitive:boolean,evidence:string[])=>{
   const id='acc-'+e.id;
@@ -58,6 +59,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
    }
    case 'goal.updated':{
     const g=structuredClone(d.record as Goal);if(e.ref!==g.id){rejected[e.id]='goal ref mismatch';break;}
+    if(goal?.plans?.some(old=>!g.plans?.some(p=>p.id===old.id&&JSON.stringify(p)===JSON.stringify(old)))){rejected[e.id]='Approved plan history is immutable';break;}
     g.updated=e.at;if(goal)g.created=goal.created;state.goals=state.goals.filter(x=>x.id!==g.id);state.goals.push(g);break;
    }
    case 'goal.deleted':state.goals=state.goals.filter(g=>g.id!==e.ref);break;
@@ -65,10 +67,12 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
    case 'goal.milestone_completed':{
     if(!goal){deferred.push(e.id);break;}
     const key=d.milestone as string,exercise=goal.months.flatMap(m=>m.exercises.map(title=>({key:milestoneKey(m.month,title),title}))).find(x=>x.key===key);
-    if(!exercise){rejected[e.id]='Unknown milestone';break;}
-    if(!(goal.completed_milestones??[]).includes(key)){goal.completed_milestones=[...(goal.completed_milestones??[]),key];goal.updated=e.at;complete(e,exercise.title,goal.id,goal.sensitive,goal.source_notes);}break;
+    const planned=latestPlan(goal)?.milestones.find(m=>m.id===key&&m.status==='approved');
+    if(!exercise&&!planned){rejected[e.id]='Unknown milestone';break;}
+    if(planned&&(!(typeof d.evidence==='string')||!d.evidence.trim())){rejected[e.id]='Completion evidence required';break;}
+    if(!(goal.completed_milestones??[]).includes(key)){goal.completed_milestones=[...(goal.completed_milestones??[]),key];goal.updated=e.at;complete(e,exercise?.title??planned!.title,goal.id,goal.sensitive,goal.source_notes);if(planned)goal.learning=[...(goal.learning??[]),{id:'learn-'+e.id,at:e.at,milestone_id:key,activity_id:null,resource:null,reflection:'',questions:'',evidence:d.evidence as string,kind:'exercise'}];}break;
    }
-   case 'goal.progress':if(!goal){deferred.push(e.id);break;}goal.progress=d.progress as string;goal.updated=e.at;if(d.completed){goal.status='completed';complete(e,goal.title,goal.id,goal.sensitive,goal.source_notes);}break;
+   case 'goal.progress':if(!goal){deferred.push(e.id);break;}goal.progress=d.progress as string;goal.updated=e.at;if(d.completed&&goal.status!=='completed'){goal.status='completed';complete(e,goal.title,goal.id,goal.sensitive,goal.source_notes);}break;
    case 'hobby.status_changed':{
     const h=state.hobbies.find(h=>h.id===e.ref);if(!h){deferred.push(e.id);break;}h.status=d.status as typeof h.status;h.updated=e.at;break;
    }
@@ -115,12 +119,13 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     if(!state.shelves[rec.category].includes(rec.id))state.shelves[rec.category].push(rec.id);
     break;
    }
-   case 'activity.accepted':case 'activity.dismissed':case 'activity.completed':{
+   case 'activity.accepted':case 'activity.started':case 'activity.deferred':case 'activity.dismissed':case 'activity.completed':{
     if(!act){deferred.push(e.id);break;}
     if(act.status==='completed')break;
     act.status=e.type.split('.')[1] as Activity['status'];act.feedback=(d.feedback as string)??'';act.updated=e.at;
     if(act.status==='completed'||act.status==='dismissed'){memory(e,`${act.status==='completed'?'Completed':'Not today'}: ${act.title}`,'feedback','activities','enjoyment',1,act.sensitive);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m){m.evidence.push(...act.evidence);if(act.status==='dismissed')m.status='temporary';}}
-    if(act.status==='completed')complete(e,act.title,act.related_goals[0]??null,act.sensitive,act.evidence);break;
+    if(act.plan_id){act.completion_evidence=typeof d.evidence==='string'?d.evidence:'';const linked=state.goals.find(g=>act.related_goals.includes(g.id));if(linked&&act.status==='completed')linked.learning=[...(linked.learning??[]),{id:'learn-'+e.id,at:e.at,milestone_id:act.milestone_id??null,activity_id:act.id,resource:act.target,reflection:'',questions:'',evidence:act.completion_evidence,kind:act.completion_evidence?'exercise':'resource'}];}
+    if(act.status==='completed'&&(!act.plan_id||act.completion_evidence))complete(e,act.title,act.related_goals[0]??null,act.sensitive,act.evidence);break;
    }
    case 'settings.updated':state.settings=structuredClone(d.settings as Settings);break;
   }

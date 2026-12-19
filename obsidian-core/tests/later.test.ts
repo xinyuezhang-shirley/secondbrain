@@ -198,9 +198,13 @@ describe('plugin API',()=>{
  });
  it('updates memory without ever promoting an inference',async()=>{
   await brain.commit([{type:'observation',ref:null,data:{statement:'Seems to like maps',domain:'geography',confidence:.3,sensitive:false,evidence:['Plans/Ideas.md']}}]);
-  const api=createAPI(brain),g=api.getMemory().find(m=>m.statement==='Seems to like maps')!;
+  const api=createAPI(brain),pending=brain.memory().find(m=>m.statement==='Seems to like maps')!;
+  // Unreviewed guesses never leave the plugin, so the API can neither see nor edit them.
+  expect(api.getMemory().some(m=>m.id===pending.id)).toBe(false);
+  await expect(api.updateMemory({id:pending.id,statement:'x'})).rejects.toThrow(/Unknown/);
+  const g=api.getMemory()[0];
   await api.updateMemory({id:g.id,statement:'Likes old maps',status:'temporary',source:'explicit'} as any);
-  expect(brain.memory().find(m=>m.id===g.id)).toMatchObject({statement:'Likes old maps',status:'temporary',source:'inferred'});
+  expect(brain.memory().find(m=>m.id===g.id)).toMatchObject({statement:'Likes old maps',status:'temporary',source:g.source});
   await expect(api.updateMemory({id:'mem-nope'})).rejects.toThrow(/Unknown/);
  });
  it('records activities and rejects bad input',async()=>{
@@ -214,9 +218,9 @@ describe('plugin API',()=>{
 
 describe('companion prepared pool',()=>{
  it('prepares diverse concrete choices without AI, preserves them on reopen, and learns from dismissals',async()=>{
-  await brain.preparePool();const first=await store.readContext();expect(sent).toHaveLength(0);expect(first.what_next).toHaveLength(5);
-  expect(new Set(first.what_next.map(a=>a.lane))).toEqual(new Set(['goal','curiosity','discovery']));
-  expect(first.what_next.find(a=>a.lane==='goal')?.target).toMatch(/^Personal System\/Goals\//);
+  await brain.preparePool();const first=await store.readContext();expect(sent).toHaveLength(0);expect(first.what_next.length).toBeGreaterThanOrEqual(3);
+  expect(new Set(first.what_next.map(a=>a.lane))).toEqual(new Set(['curiosity','discovery']));
+  expect(first.what_next.some(a=>a.lane==='goal')).toBe(false); // no unapproved goal work
   await openBrain();await brain.preparePool();expect((await store.readContext()).what_next).toEqual(first.what_next);
   const gone=first.what_next[0];await brain.record(gone.id,'dismissed');await brain.preparePool();
   expect((await store.readContext()).what_next.some(a=>a.title===gone.title)).toBe(false);
