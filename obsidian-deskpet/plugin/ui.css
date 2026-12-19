@@ -301,4 +301,20 @@ body.is-open #grip { display: block; }
 
 .brain-card .row{position:static;background:transparent}.brain-refresh{position:static;background:transparent}.other-goals{font-size:12px;color:#737187;margin:10px 3px}.other-goals>summary{cursor:pointer;padding:5px}.activity h3{font-size:16px}.activity-grid .brain-card{display:flex;flex-direction:column}.activity-grid .brain-card .row{margin-top:auto;padding-top:12px}.activity-grid .curator{font-size:11px}.activity-more summary{list-style:none}
 
-#bubble{width:440px}.brain-expanded #bubble{width:680px}.bar{flex-wrap:nowrap}.bar .grow{min-width:0}.bar button{white-space:nowrap}.brain-card h3{font-size:17px}.brain-card p{font-size:13px}.mini-cover{flex:none;align-self:flex-end;object-fit:contain}
+#bubble{width:330px}.brain-expanded #bubble{width:510px}.bar{flex-wrap:nowrap}.bar .grow{min-width:0}.bar button{white-space:nowrap}.brain-card h3{font-size:17px}.brain-card p{font-size:13px}.mini-cover{flex:none;align-self:flex-end;object-fit:contain}
+/* My journey: one focus card per goal in play, one calm line for the rest */
+.focus-grid{display:grid;gap:10px}.brain-expanded .focus-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.brain-card.focus{background:#f6f3fb;border-color:#ddd5ee;margin:0}
+.brain-card.focus .objective{color:#5d576e;font-style:italic;margin:2px 0 10px}
+.brain-card.focus .piece-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#696185;margin:10px 0 3px}
+.brain-card.focus .piece{font:15px/1.5 Georgia,serif;color:#25222e;margin:0}
+.piece-progress{display:flex;align-items:center;gap:8px;margin-top:10px}.piece-progress progress{flex:1;height:5px}
+.goal-row{border-bottom:1px solid #e4e0ed;padding:9px 2px}
+.goal-row summary{cursor:pointer;list-style:none;display:grid;gap:2px}.goal-row summary::-webkit-details-marker{display:none}
+.goal-row summary b{font:600 14px/1.35 Georgia,serif;color:#25222e}
+.goal-row summary span{font-size:12px;line-height:1.45;color:#4e4a5c}.goal-row summary span.muted{color:#8f8a9e}
+.goal-row-body{padding:8px 0 4px}.goal-row-body p{font-size:12px;margin:0 0 8px;line-height:1.5}
+.step-label{display:grid;gap:4px;font-size:11px;color:#696185}.step-label textarea{width:100%;font:13px/1.4 inherit;resize:vertical}
+.goal-row-body .row{display:flex;gap:7px;margin-top:6px}
+.brain-scroll .hint{font-size:12px;color:#6e6880;margin:10px 2px 0;line-height:1.5}
+.brain-scroll h4 small{font-weight:400;opacity:.7;margin-left:4px}

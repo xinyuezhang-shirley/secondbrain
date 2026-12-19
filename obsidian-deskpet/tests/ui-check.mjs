@@ -18,9 +18,10 @@ try{
  },populated);
  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?preview`);
  await page.locator('[data-action="goals"]').click();await page.locator('.brain-card').first().waitFor();
- assert.match(await page.locator('#panel').innerText(),/2027 Financial Literacy/);assert.match(await page.locator('#panel').innerText(),/Upcoming/i);
+ assert.match(await page.locator('#panel').innerText(),/2027 Financial Literacy/);assert.match(await page.locator('#panel').innerText(),/Begins January 2027/i);assert.match(await page.locator('#panel').innerText(),populated?/Next small piece/i:/Next small piece\s+Annotate a paycheck/i);
  assert.equal(await page.evaluate(()=>window.brainCalls.filter(x=>x==='brain-suggest').length),0);
- assert.equal(await page.locator('.journey.featured').getAttribute('open'),'');
+ assert.ok(await page.locator('.brain-card.focus').count()>=1);
+ assert.equal(await page.locator('#bubble').evaluate(el=>el.getBoundingClientRect().width),330,'compact companion is 3/4 of its former width');
  await mkdir(new URL('../.artifacts/',import.meta.url),{recursive:true});
  await page.screenshot({path:fileURLToPath(new URL('../.artifacts/journeys.png',import.meta.url))});
  await page.locator('[data-action="menu"]').first().click();await page.locator('[data-action="next"]').click();await page.locator('.activity').first().waitFor();
