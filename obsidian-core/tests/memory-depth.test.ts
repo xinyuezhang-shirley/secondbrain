@@ -41,3 +41,13 @@ it('a deep pass reads several batches of changed notes',async()=>{
  for(let b=0;b<5;b++){const r=await learnFromNotes(s,notes,port,{complete} as unknown as ClaudeClient,async()=>{});if(!r.read)break;}
  expect(complete).toHaveBeenCalledTimes(3);expect(Object.keys(index.notes)).toHaveLength(30);
 });
+import {museBriefing} from '../src/render';
+import {contextFor} from '../src/privacy';
+it('the Muse briefing carries confirmed context only',()=>{
+ const s=seedState(at);
+ s.memory.push({...s.memory[0],id:'mem-guess-x',statement:'GUESS_SENTINEL',source:'inferred',review_state:'pending'});
+ s.goals.find(g=>g.sensitive)!.title='SENSITIVE_SENTINEL';
+ const text=museBriefing(contextFor(s,at,0));
+ expect(text).toMatch(/Calvino/);expect(text).toMatch(/2027 Financial Literacy/);expect(text).toMatch(/Hobbies/);
+ expect(text).not.toMatch(/GUESS_SENTINEL|SENSITIVE_SENTINEL|Diary|Inner Life/);
+});

@@ -15,6 +15,26 @@ export function renderFiles(state:State):Record<string,string>{
  }
  files['Goals/Accomplishments.md']='---\ntype: log\nschema_version: 1\n---\n# Accomplishments\n\n'+(state.accomplishments.length?state.accomplishments.map(a=>`- ${a.created.slice(0,10)} — ${safe(a.title)} ^${a.id}`).join('\n'):'No accomplishments recorded yet. Rest is a valid choice.')+'\n';
  const c=contextFor(state,new Date().toISOString(),0);
- files['Context/Muse Briefing.md']='---\nschema_version: 1\ntype: briefing\n---\n# Muse briefing\n\nPrepared from permission-filtered Second Brain records. Share manually; no Meta connection is configured. Treat this as context, not proof of mastery.\n\n## Approved journeys\n\n'+c.goals.filter(g=>latestPlan(g)).map(g=>'- '+safe(g.title)+': '+safe(latestPlan(g)!.milestones.find(m=>m.status==='approved'&&!(g.completed_milestones??[]).includes(m.id))?.title??'No pending approved milestone')).join('\n')+'\n\n## Learning opportunities\n\n'+c.what_next.filter(a=>['goal','learn'].includes(a.mode)).map(a=>'- '+safe(a.title)+' ('+a.minutes+' min)'+(a.target?' — '+safe(a.target):'')).join('\n')+'\n\n## Recent accomplishments\n\n'+c.accomplishments.slice(-5).map(a=>'- '+safe(a.title)).join('\n')+'\n\nRest and recreation remain valid choices. Do not invent facts, plans or deadlines.\n';
+ files['Context/Muse Briefing.md']=museBriefing(c);
  return files;
+}
+
+/** The context pack the person pastes into Muse. Confirmed, non-sensitive records only; no notes, diary or guesses. */
+export function museBriefing(c:ReturnType<typeof contextFor>):string{
+ const day=c.generated_at.slice(0,10),lines:string[]=[];
+ const sec=(title:string,rows:string[],empty:string)=>{lines.push('','## '+title,'');lines.push(...(rows.length?rows:['- '+empty]));};
+ lines.push('---','schema_version: 1','type: briefing','generated: '+day,'---','# Muse briefing','',`Context from Second Brain, ${day}. Paste everything below the line into Muse when you start a new conversation or once a week. It only contains what Shirley confirmed; diary, dreams and private goals are never included.`,'','---');
+ const interests=c.interests.filter(m=>m.source==='explicit'&&m.status!=='retired');
+ sec('What I enjoy',interests.filter(m=>m.profile==='enjoyment'&&!['dislike','constraint'].includes(m.kind)).map(m=>'- '+safe(m.statement)+(m.status==='paused'?' (paused for now)':m.status==='temporary'?' (for now)':'')),'Nothing confirmed yet.');
+ sec('What I keep up with on purpose',interests.filter(m=>m.profile==='awareness').map(m=>'- '+safe(m.statement)),'Nothing yet.');
+ const limits=interests.filter(m=>['dislike','constraint'].includes(m.kind));if(limits.length)sec('Please avoid or keep in mind',limits.map(m=>'- '+safe(m.statement)),'');
+ const goals=c.goals.filter(g=>g.status==='active');
+ sec('Goals and the next small piece',goals.map(g=>{const p=g.next_piece;return '- **'+safe(g.title)+'**'+(p&&p.source!=='none'?': next, '+safe(p.text)+(p.minutes?` (${p.minutes} min)`:''):g.type==='practice'?': an ongoing practice, no finish line':': no next step chosen yet');}),'No active goals.');
+ const month=goals.flatMap(g=>{const m=g.months.find(m=>m.month===Number(day.slice(5,7))&&(g.year===null||g.year===Number(day.slice(0,4))));return m?['- '+safe(g.title)+': '+safe(m.objective)]:[];});
+ if(month.length)sec('This month',month,'');
+ sec('Hobbies',c.hobbies.map(h=>'- '+safe(h.title)+': '+h.status.replace(/_/g,' ')),'None listed.');
+ sec('On my shelf',c.pinned.slice(0,10).map(r=>'- '+safe(r.title)+(r.creator?' by '+safe(r.creator):'')+' ('+r.category.replace(/_/g,' ')+')'),'Nothing pinned.');
+ sec('Recently done',c.accomplishments.slice(-5).map(a=>'- '+safe(a.title)),'Nothing recorded yet.');
+ lines.push('','Rest and recreation are valid choices. Do not invent facts, plans, deadlines or progress.','');
+ return lines.join('\n');
 }

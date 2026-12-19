@@ -40,6 +40,7 @@ const NEW_README=OLD_README.replace('The plugin UI is not installed yet. These a
 const swap=async(file,text)=>{const temp=file+'.tmp';await fs.writeFile(temp,text);await fs.rename(temp,file);};
 if(await fs.stat(system).then(s=>s.isDirectory(),()=>false)){
  await swap(path.join(system,'Integration Guide.md'),await fs.readFile(new URL('../../shared/INTEGRATION.md',import.meta.url),'utf8'));
+ await swap(path.join(system,'Muse Instructions.md'),'---\ntype: guide\n---\n'+await fs.readFile(new URL('../../muse/instructions.md',import.meta.url),'utf8'));
  const readme=path.join(system,'README.md');if((await fs.readFile(readme,'utf8').catch(()=>null))===OLD_README)await swap(readme,NEW_README);
 }
 console.log(`Installed Second Brain ${manifest.version} into ${target}. Backup: ${backup}. Reload Obsidian or toggle the plugin to load it.`);

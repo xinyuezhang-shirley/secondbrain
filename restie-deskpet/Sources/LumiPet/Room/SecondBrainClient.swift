@@ -66,7 +66,12 @@ final class SecondBrainClient {
             result.kind = g["type"] as? String ?? "outcome";result.progress = g["progress"] as? String ?? ""
             let done = g["completed_milestones"] as? [String] ?? []
             result.steps = (current?["exercises"] as? [String] ?? []).map { title in let key = "\(current?["month"] as? Int ?? 0):" + title.trimmingCharacters(in: .whitespacesAndNewlines);return (key,title,done.contains(key)) }
-            result.nextStep = g["next_step"] as? String ?? result.steps.first(where: { !$0.done })?.title ?? ""
+            // Prefer the one "next small piece" Second Brain computed, so every app shows the same step.
+            if let piece = g["next_piece"] as? [String: Any], piece["source"] as? String != "none", let text = piece["text"] as? String, !text.isEmpty {
+                result.nextStep = text
+            } else {
+                result.nextStep = g["next_step"] as? String ?? result.steps.first(where: { !$0.done })?.title ?? ""
+            }
             result.deliverable = current?["deliverable"] as? String ?? ""
             return result
         }

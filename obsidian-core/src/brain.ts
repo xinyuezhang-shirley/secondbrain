@@ -11,7 +11,7 @@ import {suggestFirstSteps,type FirstStep} from './goals/first-steps';
 import {suggest,localSuggestions,projectNotes,toActivity,appendTask,type Request} from './next/next';
 export type NotePort={notes:()=>Promise<(NoteSource&{mtime:number})[]>;availableMinutes?:()=>Promise<number|null>;processInbox:(fn:(text:string)=>string)=>Promise<void>};
 export type BrainEvent='change'|'activities'|'shelf';
-export const API_VERSION='1.2.0';
+export const API_VERSION='1.3.0';
 
 /** Everything the views and the deskpet API share. No Obsidian imports, so it runs in tests. */
 export class Brain{

@@ -20,8 +20,16 @@ One archive view switches between Index, Discovery and Pinned (ribbon icons and 
 
 **What Next** takes time, mode and energy, reads the matching project notes so a novel suggestion names a real scene, and returns 3 to 5 concrete activities. Let's do it opens the note or link; Add to today appends `- [ ] …` to Tasks/Task Inbox.md exactly like the deskpet; Maybe later and Not today are logged. Without a key or offline it offers suggestions built from your own plans. It only runs when you ask.
 
-**API**: `app.plugins.plugins['second-brain'].api`, version 1.2.0, documented in shared/INTEGRATION.md.
+**API**: `app.plugins.plugins['second-brain'].api`, version 1.3.0, documented in shared/INTEGRATION.md.
 
 See docs/CHECKPOINT.md for the current review state, docs/INSPECTION.md for the vault findings, and shared/INTEGRATION.md for the cross-app contract.
 
 Planning 0.6.0 adds editable goal workspaces, draft/approval/version history, approved-template allocation, learning evidence and memory review. See [the planning checkpoint](docs/PLANNING.md) and [the shared contract](../shared/INTEGRATION.md#planning-and-memory-contract-core-060--api-120).
+
+### 0.7.0: one central planner
+
+- **Next small piece.** Every goal has exactly one next piece, computed in one place (`nextPiece` in src/goals/goals.ts): the first open step of an approved plan, else your own next step, else the current month's first open exercise. It is published in context.json as `next_piece`, so the Goals view, the Obsidian companion and Restie all show the same step.
+- **Goals view.** "This week" shows at most three goals with their next piece; every other goal is one line, grouped by area. "Suggest first steps" makes one explicit Claude call that proposes a concrete first step for each goal without one; nothing is saved until you choose Use this step.
+- **Memory.** Opens on "What I know about you", grouped by life area. "Get to know me better" reads up to five batches of changed, permitted notes and derives local guesses from the properties of book and film notes (including your reviews). Guesses carry a kind (interest, preference, dislike, constraint, pattern) and wait for review.
+- **Discovery.** Three new shelves: Tools & gadgets (Wikidata QID), AI workflows (authored, official-docs links only) and GitHub repos (verified through api.github.com: public, not archived, exact name).
+- **Muse.** `Personal System/Context/Muse Briefing.md` is now a full, confirmed-only context pack, and the installer copies muse/instructions.md to `Personal System/Muse Instructions.md`.

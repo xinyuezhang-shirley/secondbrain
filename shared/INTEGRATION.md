@@ -185,3 +185,10 @@ Memory adds optional `review_state` (pending, confirmed, rejected, deferred), `p
 Pending/private memories do not enter general pet context or the API's shared memory list. App-restricted memories are omitted from the common on-disk snapshot unless shared with all three consumers. This is a least-privilege shared snapshot, not separate pet memory stores. More granular per-app export files can be added later without copying ownership to the pets.
 
 The deeper companion UI work is paused while the core planning workflow is reviewed. Existing pets remain compatible: legacy completion without evidence records activity history but cannot assert roadmap mastery.
+
+## Core 0.7.0 / API 1.3.0 additions
+
+- Each goal in `context.json` carries `next_piece`: `{text, source: plan|step|month|none, minutes, milestone_id, milestone, done, total, label}`. Show `text` as the goal's one next step when `source` is not `none`. For `source: month`, `milestone_id` is the key to send with `goal.milestone_completed`. Plan milestones still need evidence, so send those people to Obsidian.
+- `observation` events may include `kind` (interest | preference | dislike | constraint | pattern) and `profile` (enjoyment | awareness). Both are optional, and observations stay unconfirmed guesses whatever their kind.
+- Discovery categories now include `tools`, `ai_workflows` and `repos`. Treat unknown categories as plain strings.
+- `getMemory()` and `updateMemory()` only see confirmed, non-sensitive records. Unreviewed guesses never leave the plugin.
