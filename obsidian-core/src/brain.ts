@@ -5,7 +5,7 @@ import {categories} from './types';
 import {contextFor,evidencePermitted} from './privacy';
 import {AIUnavailable} from './discovery/claude';
 import {DiscoveryService,visibleRecommendation,type Feedback} from './discovery/service';
-import {learnFromNotes,memoryOps,type Change,type IndexPort,type NoteSource} from './memory/memory';
+import {learnFromNotes,librarySignals,unreadCount,memoryOps,type Change,type IndexPort,type NoteSource} from './memory/memory';
 import {goalOps,currentObjective} from './goals/goals';
 import {suggestFirstSteps,type FirstStep} from './goals/first-steps';
 import {suggest,localSuggestions,projectNotes,toActivity,appendTask,type Request} from './next/next';
@@ -27,8 +27,17 @@ export class Brain{
  // Memory
  memory(kind?:Memory['kind']):Memory[]{return this.state.memory.filter(m=>(!kind||m.kind===kind));}
  safeMemory(kind?:Memory['kind']):Memory[]{return this.memory(kind).filter(m=>!m.sensitive&&m.evidence.every(e=>evidencePermitted(e,this.state.settings)));}
- async learn():Promise<{read:number;learned:number}>{
-  return this.work(async()=>{const r=await learnFromNotes(this.state,await this.notes.notes(),this.index,this.service.claude,c=>this.commit(c));return r;});
+ /**
+  * Explicit only. deep=true reads up to five batches of changed, permitted notes and the local library properties.
+  * Everything found is a guess waiting in Memory for review.
+  */
+ async learn(deep=false):Promise<{read:number;learned:number;remaining:number}>{
+  return this.work(async()=>{
+   const notes=await this.notes.notes();let read=0,learned=0;
+   if(deep&&!this.state.settings.paused){const local=await librarySignals(this.state,notes);if(local.length){await this.commit(local.map(o=>({type:'observation',ref:null,data:o})));learned+=local.length;}}
+   for(let batch=0;batch<(deep?5:1);batch++){const r=await learnFromNotes(this.state,notes,this.index,this.service.claude,c=>this.commit(c));read+=r.read;learned+=r.learned;if(!r.read)break;}
+   return {read,learned,remaining:await unreadCount(notes,this.index,this.state.settings)};
+  });
  }
  // Goals
  goals(active?:boolean):Goal[]{return this.state.goals.filter(g=>active===undefined||(g.status==='active')===active);}

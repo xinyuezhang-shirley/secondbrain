@@ -197,7 +197,7 @@ export default class SecondBrainPlugin extends Plugin{
    confirm:(text,yes)=>new Promise(r=>new ConfirmModal(this.app,text,yes,r).open()),
    openNote:p=>this.openNote(p),
    openTarget:t=>{if(/^https:\/\//.test(t))window.open(t,'_blank','noopener');else this.openNote(t);},
-   learn:()=>brain.learn(),
+   learn:deep=>brain.learn(deep),
    statistics:()=>svc.state.settings.local_statistics?localStatistics(this.app.vault.getMarkdownFiles().map(f=>f.path)):null,
    annualPlans:year=>this.app.vault.getMarkdownFiles().filter(f=>f.path.startsWith('Plans/Annual Plans/')&&(f.path.includes(String(year))||f.basename.includes(String(year)))).map(f=>({path:f.path,title:f.basename})),
    findPlanResources:id=>brain.findPlanResources(id),

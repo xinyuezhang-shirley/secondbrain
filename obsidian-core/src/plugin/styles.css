@@ -107,3 +107,12 @@
 .second-brain .sb-journey-next:only-child,.second-brain .sb-journey-next:empty{opacity:.6}
 /* Thirteen shelves: tighter tabs so they fit a wide pane; narrow panes still scroll the row. */
 .second-brain.archival .category-tab{padding:11px 13px 0}
+/* Memory portrait */
+.second-brain .sb-portrait{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.second-brain .sb-portrait-area{padding:16px 18px;color:#1E1B17}
+.second-brain .sb-portrait-area h3{font:600 19px/1.25 "SB Newsreader",serif;margin:0 0 8px}
+.second-brain .sb-portrait-area li{font:15px/1.45 "SB Newsreader",serif;margin:0 0 6px}
+.second-brain .sb-portrait-area .sb-muted{opacity:.6}
+.theme-dark .second-brain .sb-portrait-area,.theme-dark .second-brain .sb-portrait-area h3{color:#1E1B17}
+.second-brain .sb-portrait{align-items:start}
+.second-brain .sb-memory > .sb-intro{margin:0 0 26px}

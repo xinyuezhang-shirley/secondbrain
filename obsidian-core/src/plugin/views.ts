@@ -19,7 +19,7 @@ export type ViewPort={
  confirm:(text:string,yes:string)=>Promise<boolean>;
  menu:(event:MouseEvent,items:MenuItem[])=>void;notice:(text:string)=>void;
  openNote:(path:string)=>void;openTarget:(target:string)=>void;settings:()=>void;
- learn:()=>Promise<{read:number;learned:number}>;statistics:()=>[string,number][]|null;
+ learn:(deep?:boolean)=>Promise<{read:number;learned:number;remaining:number}>;statistics:()=>[string,number][]|null;
  annualPlans:(year:number)=>{path:string;title:string}[];
  suggest:(minutes:Minutes,mode:NextMode,energy:Activity['energy'])=>Promise<unknown>;suggestions:()=>Activity[];nextStatus:()=>string;
  record:(id:string,outcome:'accepted'|'started'|'deferred'|'dismissed'|'completed',feedback?:string,evidence?:string)=>Promise<void>;addToToday:(id:string)=>Promise<void>;
@@ -36,19 +36,25 @@ export function memoryView(ctx:Ctx,filter:{retired:boolean;query?:string}):HTMLE
   const v=await port.prompt('Teach a preference',[{key:'statement',label:'One precise statement per line, in your words',type:'textarea'},{key:'kind',label:'Kind',type:'select',options:[['interest','Interest'],['preference','Preference'],['dislike','Dislike'],['constraint','Constraint']]},{key:'profile',label:'Profile',type:'select',options:[['enjoyment','Enjoyment: what you naturally like'],['awareness','Awareness: what you choose to stay informed about']]},{key:'domain',label:'Subject (one word)',type:'text',value:'general'}],'Remember');
   if(v?.statement?.trim())await port.commit(v.statement.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>memoryOps.teach(t,v.domain,v.profile as Memory['profile'],v.kind as 'interest')));
  }));teach.disabled=ro;
- const learn=btn(port.working()?'Reading':'Learn from recent notes','text',()=>ctx.action(async()=>{const r=await port.learn();port.notice(r.read?`Read ${r.read} changed note${r.read===1?'':'s'}; ${r.learned} new guess${r.learned===1?'':'es'} to review.`:'No changed notes since the last pass.');}));
+ const learned=(r:{read:number;learned:number;remaining:number})=>port.notice(r.read||r.learned?`Read ${r.read} note${r.read===1?'':'s'}; ${r.learned} new guess${r.learned===1?'':'es'} to review.${r.remaining?` ${r.remaining} more can be read next time.`:''}`:'Nothing new since the last pass.');
+ const learn=btn(port.working()?'Reading':'Get to know me better','label',()=>ctx.action(async()=>learned(await port.learn(true))));
  learn.disabled=ro||s.settings.paused||port.working();
- const search=el('input','sb-memory-search');search.type='search';search.placeholder='Search memories';search.value=filter.query??'';search.onchange=()=>{filter.query=search.value;ctx.render();};tools.append(teach,learn,search);wrap.append(tools);
+ const quick=btn('Learn from recent notes','text',()=>ctx.action(async()=>learned(await port.learn(false))));quick.disabled=learn.disabled;
+ const search=el('input','sb-memory-search');search.type='search';search.placeholder='Search memories';search.value=filter.query??'';search.onchange=()=>{filter.query=search.value;ctx.render();};tools.append(learn,teach,quick,search);wrap.append(tools);
+ wrap.append(el('p','sb-intro','“Get to know me better” reads up to 60 changed notes you allow (Plans, School & Career, Miscellaneous and any Becoming notes you opt in; never Diary, Inner Life, Records, Archive, copilot or your fiction) and the properties of your book and film notes. Everything it finds waits here as a guess until you confirm it.'));
  const live=s.memory.filter(m=>m.status!=='retired'&&(!filter.query||[m.statement,m.domain,m.source].join(' ').toLowerCase().includes(filter.query.toLowerCase())));
  const conflicts=memoryConflicts(live);if(conflicts.length){const list=el('div');for(const [a,b] of conflicts)list.append(el('p','',`Possible conflict: “${a.statement}” / “${b.statement}”. Review their sources and edit or retire the outdated statement below.`));wrap.append(group('Conflicts to resolve',null,[list]));}
  if(!live.length)wrap.append(el('p','sb-empty','Nothing remembered yet.'));
+ if(!filter.query&&live.length)wrap.append(portraitView(live));
  const guesses=live.filter(m=>m.source==='inferred'&&m.review_state!=='deferred');
  const deferred=live.filter(m=>m.review_state==='deferred');if(deferred.length)wrap.append(group('Deferred review',null,[grid(ctx,deferred)]));
  if(guesses.length)wrap.append(group('Guesses to review',String(guesses.length).padStart(2,'0'),[grid(ctx,guesses)]));
+ const records=el('details','sb-fold');records.open=!!filter.query;const rs=el('summary');rs.append(el('span','','Every record, with sources and edits'),el('span','meta',String(live.filter(m=>m.source!=='inferred').length)));records.append(rs);
  for(const kind of Object.keys(kindLabel) as Memory['kind'][]){
   const items=live.filter(m=>m.kind===kind&&m.source!=='inferred');if(!items.length)continue;
-  wrap.append(group(kindLabel[kind],String(items.length).padStart(2,'0'),[grid(ctx,items)]));
+  records.append(group(kindLabel[kind],String(items.length).padStart(2,'0'),[grid(ctx,items)]));
  }
+ wrap.append(records);
  const retired=s.memory.filter(m=>m.status==='retired');
  if(retired.length){const t=btn(filter.retired?'Hide past records':`Show ${retired.length} past record${retired.length===1?'':'s'}`,'text',()=>{filter.retired=!filter.retired;ctx.render();});wrap.append(t);if(filter.retired)wrap.append(group('No longer current',null,[grid(ctx,retired)]));}
  const privacy=el('div','sb-privacy');
@@ -57,6 +63,29 @@ export function memoryView(ctx:Ctx,filter:{retired:boolean;query?:string}):HTMLE
  privacy.append(btn('Privacy settings','text',()=>port.settings()));
  wrap.append(group('Kept on this Mac',null,[privacy]));
  return wrap;
+}
+const LIFE_AREAS:[string,RegExp][]=[
+ ['Reading and stories',/literature|\bbooks?\b|reading|fiction|film|movie|stories|novels?\b/],
+ ['Making things',/writ|draw|\bart\b|creative|craft|music|design|character|fanfic|poe/],
+ ['Mind and self',/psych|self|reflect|identity|memory|relation|value|journal|becoming/],
+ ['Body and movement',/exercis|danc|sport|fitness|movement|walk|training/],
+ ['Work, money and tech',/financ|money|invest|business|career|software|tech|ai|code|work|market/],
+ ['The wider world',/geograph|histor|cultur|travel|politic|scien|knowledge|language|world/],
+ ['Small skills and play',/skill|typing|flag|cube|shorthand|left-hand|game|puzzle/]];
+const areaFor=(m:Memory)=>(LIFE_AREAS.find(([,re])=>re.test(m.domain.toLowerCase()))??LIFE_AREAS.find(([,re])=>re.test(m.statement.toLowerCase())))?.[0]??'Everything else';
+/** A readable portrait: what is confirmed, plus how many guesses wait, grouped by life area. */
+function portraitView(live:Memory[]){
+ const box=el('div','sb-portrait');
+ for(const area of [...LIFE_AREAS.map(a=>a[0]),'Everything else']){
+  const ms=live.filter(m=>areaFor(m)===area&&m.kind!=='accomplishment');if(!ms.length)continue;
+  const sure=ms.filter(m=>m.source!=='inferred'),guess=ms.filter(m=>m.source==='inferred');
+  const card=el('section','paper sb-portrait-area');card.append(el('h3','',area));
+  if(sure.length){const ul=el('ul','sb-plain');for(const m of sure.slice(0,8))ul.append(el('li',m.status==='paused'||m.status==='temporary'?'sb-muted':'',m.statement+(m.profile==='awareness'?' (keeping up)':'')));card.append(ul);}
+  else card.append(el('p','sb-empty','Nothing confirmed yet.'));
+  if(guess.length)card.append(el('p','meta',`${guess.length} guess${guess.length===1?'':'es'} to review below`));
+  box.append(card);
+ }
+ return group('What I know about you',null,[box]);
 }
 function grid(ctx:Ctx,items:Memory[]){const g=el('div','memory-grid');items.forEach((m,i)=>g.append(memoryCard(ctx,m,i)));return g;}
 function memoryCard(ctx:Ctx,m:Memory,i:number){

@@ -87,20 +87,20 @@ describe('extraction',()=>{
  it('is incremental by content hash and sends excerpts of permitted notes only',async()=>{
   replies.push(JSON.stringify({observations:[{statement:'Seems to enjoy Borges and labyrinths',domain:'literature',confidence:.9,evidence:['School & Career/Reading log.md']},{statement:'Writes in a diary',domain:'x',confidence:.3,evidence:['Diary/2026-12-01.md']}]}));
   const first=await brain.learn();
-  expect(first).toEqual({read:2,learned:1});
+  expect(first).toEqual({read:2,learned:1,remaining:0});
   expect(sent.join('')).not.toMatch(/DIARY_SENTINEL|DREAM_SENTINEL|Wren|lighthouse/);
   const guess=brain.memory().find(m=>m.statement.includes('Borges and labyrinths'))!;
   expect(guess).toMatchObject({source:'inferred',confidence:.45});
-  expect(await brain.learn()).toEqual({read:0,learned:0});expect(sent).toHaveLength(1);
+  expect(await brain.learn()).toEqual({read:0,learned:0,remaining:0});expect(sent).toHaveLength(1);
   notes['Plans/Ideas.md']='Maybe learn shorthand and Rubik’s cube this winter.';
   replies.push('{"observations":[]}');
-  expect(await brain.learn()).toEqual({read:1,learned:0});
+  expect(await brain.learn()).toEqual({read:1,learned:0,remaining:0});
   expect(sent[1]).toContain('Rubik');expect(sent[1]).not.toContain('loved the labyrinths');
   notes['Plans/Ideas.md']='Maybe learn shorthand this winter.';
  });
  it('drops observations that cite unsent paths or repeat known statements',()=>{
   const out=parseObservations(JSON.stringify({observations:[{statement:'A',domain:'d',evidence:['Diary/x.md']},{statement:'Known thing',domain:'d',evidence:['a.md']},{statement:'New thing',domain:'Lit!',confidence:.2,evidence:['a.md']}]}),new Set(['a.md']),new Set(['known thing']));
-  expect(out).toEqual([{statement:'New thing',domain:'lit',confidence:.2,evidence:['a.md'],sensitive:false}]);
+  expect(out).toEqual([{statement:'New thing',domain:'lit',confidence:.2,evidence:['a.md'],sensitive:false,kind:'pattern',profile:'enjoyment'}]);
  });
  it('changedNotes skips unchanged hashes',async()=>{
   const list=[{path:'Plans/a.md',read:async()=>'x'}];const first=await changedNotes(list,{schema_version:1,notes:{}},brain.state.settings,5);

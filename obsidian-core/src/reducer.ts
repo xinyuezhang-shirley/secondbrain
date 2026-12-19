@@ -41,7 +41,7 @@ export function consolidate(seed:State,events:BrainEvent[]):{state:State;deferre
     const added=state.memory.find(m=>m.id==='mem-'+e.id);if(added){added.supersedes=d.supersedes as string|null;if(d.kind)added.kind=d.kind as Memory['kind'];}
     break;
    }
-   case 'observation':{if(state.settings.paused)break;memory(e,d.statement as string,'inferred',d.domain as string,'enjoyment',d.confidence as number,d.sensitive as boolean);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m&&Array.isArray(d.evidence))m.evidence.unshift(...(d.evidence as string[]));break;}
+   case 'observation':{if(state.settings.paused)break;memory(e,d.statement as string,'inferred',d.domain as string,'enjoyment',d.confidence as number,d.sensitive as boolean);const m=state.memory.find(m=>m.id==='mem-'+e.id);if(m&&Array.isArray(d.evidence))m.evidence.unshift(...(d.evidence as string[]));if(m&&m.created===e.at){if(['interest','preference','dislike','constraint','pattern'].includes(d.kind as string))m.kind=d.kind as Memory['kind'];if(d.profile==='awareness')m.profile='awareness';}break;}
    case 'memory.updated':{
     const incoming=structuredClone(d.record as Memory),old=state.memory.find(m=>m.id===incoming.id);
     if(e.ref!==incoming.id){rejected[e.id]='memory ref mismatch';break;}

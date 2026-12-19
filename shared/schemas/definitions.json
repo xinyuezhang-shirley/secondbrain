@@ -517,9 +517,9 @@
             "skills",
             "experiences",
             "creative_prompts",
-                    "tools",
-                    "ai_workflows",
-                    "repos"
+            "tools",
+            "ai_workflows",
+            "repos"
           ]
         },
         "group": {
@@ -1700,6 +1700,23 @@
                     "minLength": 1
                   },
                   "description": "Optional vault-relative note paths the inference came from."
+                },
+                "kind": {
+                  "enum": [
+                    "interest",
+                    "preference",
+                    "dislike",
+                    "constraint",
+                    "pattern"
+                  ],
+                  "description": "Optional. What kind of guess this is; defaults to pattern."
+                },
+                "profile": {
+                  "enum": [
+                    "enjoyment",
+                    "awareness"
+                  ],
+                  "description": "Optional. Defaults to enjoyment."
                 }
               },
               "required": [
