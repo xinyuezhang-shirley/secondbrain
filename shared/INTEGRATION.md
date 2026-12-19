@@ -114,7 +114,7 @@ Inside Obsidian, other plugins (the Obsidian deskpet) use `app.plugins.plugins['
 | `getContext()` | The same object as context.json, freshly computed |
 | `getGoals({active})` | Non-sensitive goals; `active: true` or `false` filters by status |
 | `getCurrentObjectives()` | `[{goal_id, goal, label, upcoming, month}]`; `label` is e.g. "December 2026" or "Begins January 2027" |
-| `getShelf(category)` | Visible recommendations on one shelf, in shelf order. Categories: books, audiobooks, podcasts, films, documentaries, essays, courses, skills, experiences, creative_prompts |
+| `getShelf(category)` | Visible recommendations on one shelf, in shelf order. Categories: books, audiobooks, podcasts, films, documentaries, essays, courses, skills, experiences, creative_prompts, tools (software and gadgets, verified by Wikidata QID), ai_workflows (authored, optional official-docs link), repos (GitHub, verified through api.github.com) |
 | `refreshShelf(category, {unpinnedOnly: true})` | Replaces unpinned items (a paid Claude call); resolves to the new shelf. Only `unpinnedOnly: true` is accepted |
 | `pin(recId)` | Pins and, for books and films, creates or links the Library note; resolves `true` when pinned |
 | `sendFeedback(recId, kind)` | kind: interested, not_interested, already_done, in_progress, more_like_this, less_like_this, hide |

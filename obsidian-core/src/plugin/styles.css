@@ -105,3 +105,5 @@
 .second-brain .sb-intro{max-width:62ch}
 .second-brain .sb-step .sb-piece,.theme-dark .second-brain .sb-step .sb-piece{color:inherit}
 .second-brain .sb-journey-next:only-child,.second-brain .sb-journey-next:empty{opacity:.6}
+/* Thirteen shelves: tighter tabs so they fit a wide pane; narrow panes still scroll the row. */
+.second-brain.archival .category-tab{padding:11px 13px 0}

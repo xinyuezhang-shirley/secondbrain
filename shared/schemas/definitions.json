@@ -516,7 +516,10 @@
             "courses",
             "skills",
             "experiences",
-            "creative_prompts"
+            "creative_prompts",
+                    "tools",
+                    "ai_workflows",
+                    "repos"
           ]
         },
         "group": {
@@ -1951,7 +1954,10 @@
                     "courses",
                     "skills",
                     "experiences",
-                    "creative_prompts"
+                    "creative_prompts",
+                    "tools",
+                    "ai_workflows",
+                    "repos"
                   ]
                 },
                 "replace_ids": {

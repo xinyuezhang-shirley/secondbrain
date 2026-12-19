@@ -19,8 +19,8 @@ export type UIPort=ViewPort&{
  shelf:(category:Category)=>Recommendation[];allowed:(r:Recommendation)=>boolean;
  error:(error:unknown)=>void;
 };
-export const categoryLabel:Record<Category,string>={books:'Books',audiobooks:'Audiobooks',podcasts:'Podcasts',films:'Films',documentaries:'Documentaries',essays:'Essays',courses:'Courses',skills:'Skills',experiences:'Experiences',creative_prompts:'Prompts'};
-const prefix:Record<Category,string>={books:'BK',audiobooks:'AB',podcasts:'PD',films:'FM',documentaries:'DC',essays:'ES',courses:'CR',skills:'SK',experiences:'EX',creative_prompts:'PR'};
+export const categoryLabel:Record<Category,string>={books:'Books',audiobooks:'Audiobooks',podcasts:'Podcasts',films:'Films',documentaries:'Documentaries',essays:'Essays',courses:'Courses',skills:'Skills',experiences:'Experiences',creative_prompts:'Prompts',tools:'Tools & gadgets',ai_workflows:'AI workflows',repos:'GitHub repos'};
+const prefix:Record<Category,string>={books:'BK',audiobooks:'AB',podcasts:'PD',films:'FM',documentaries:'DC',essays:'ES',courses:'CR',skills:'SK',experiences:'EX',creative_prompts:'PR',tools:'TL',ai_workflows:'AI',repos:'GH'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export function accession(iso:string):string{const d=new Date(iso);return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getFullYear()).slice(2)}`;}
 const stampDate=(iso:string)=>longDate(iso).toUpperCase();
@@ -34,8 +34,8 @@ const SECTIONS:readonly Section[]=[['discovery','DISCOVERY','soil','cut-1','Thin
 const TITLES:Record<Mode,string>={index:'Index',discovery:'',next:'What next',goals:'Goals',memory:'Memory',pinned:'Pinned'};
 const SHEET_TAB:Partial<Record<Mode,[string,string]>>={next:['Activities','blue-tab'],goals:['Projects','olive-tab'],memory:['Preferences','lilac-tab'],pinned:['Saved','wine-tab']};
 export const ASIDE:Record<AsideKind,{label:string;note:string}>={already:{label:'Read it already',note:'Read'},shorter:{label:'Something shorter',note:'Wanted shorter'},different:{label:'Not for me',note:'Not for me'}};
-const noun:Record<Category,string>={books:'book',audiobooks:'audiobook',podcasts:'podcast',films:'film',documentaries:'documentary',essays:'essay',courses:'course',skills:'skill',experiences:'experience',creative_prompts:'prompt'};
-const verb=(c:Category)=>['films','documentaries'].includes(c)?['watch','watched']:['podcasts','audiobooks'].includes(c)?['listen to','heard']:['books','essays'].includes(c)?['read','read']:['do','done'];
+const noun:Record<Category,string>={books:'book',audiobooks:'audiobook',podcasts:'podcast',films:'film',documentaries:'documentary',essays:'essay',courses:'course',skills:'skill',experiences:'experience',creative_prompts:'prompt',tools:'tool',ai_workflows:'workflow',repos:'repository'};
+const verb=(c:Category)=>['films','documentaries'].includes(c)?['watch','watched']:['podcasts','audiobooks'].includes(c)?['listen to','heard']:['books','essays'].includes(c)?['read','read']:['tools','ai_workflows','repos'].includes(c)?['try','tried']:['do','done'];
 export function asideLabel(kind:AsideKind,c:Category):string{return kind==='already'?(c==='books'||c==='essays'?'Read it already':c==='films'||c==='documentaries'?'Seen it already':'Done it already'):ASIDE[kind].label;}
 export function asideStamp(r:Recommendation):string|null{
  if(r.status==='hidden')return 'WITHDRAWN';

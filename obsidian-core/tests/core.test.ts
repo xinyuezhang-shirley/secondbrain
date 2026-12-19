@@ -77,5 +77,26 @@ describe('verification',()=>{
  it('drops unverifiable books and title mismatches',async()=>{const c={category:'books' as const,title:'Invisible Cities',provider:'openlibrary',external_id:'9780156453806'};expect(await verify(c,mock({title:'Another title'}))).toBeNull();expect(await verifiedCandidates([c],mock({},404))).toEqual([]);expect(await verify(c,mock({title:'Invisible Cities'}))).toMatchObject({kind:'verified',media_type:'book'});});
  it('accepts authored categories without network or external ids',async()=>{expect(await verify({category:'creative_prompts',title:'Draw a doorway'},async()=>{throw Error('Must not fetch');})).toMatchObject({kind:'authored',external_id:null});});
  it('requires resolving known-provider course URLs and blocks arbitrary redirects',async()=>{expect(await verify({category:'courses',title:'Class',url:'https://unknown.example/class'},mock({}))).toBeNull();expect(await verify({category:'essays',title:'Essay',url:'https://aeon.co/essays/example'},mock({},404))).toBeNull();expect(await verify({category:'courses',title:'Class',url:'https://ocw.mit.edu/courses/'},mock({}))).toMatchObject({kind:'verified'});expect(await verify({category:'courses',title:'Class',url:'https://ocw.mit.edu/courses/'},async()=>({status:302,json:async()=>({}),headers:{get:()=> 'http://127.0.0.1/'}}))).toBeNull();});
+ it('verifies GitHub repos: exists, public, not archived, exact name',async()=>{
+  const repo={full_name:'karpathy/nanoGPT',name:'nanoGPT',private:false,archived:false,disabled:false};
+  const c={category:'repos' as const,title:'nanoGPT',provider:'github',external_id:'karpathy/nanoGPT'};
+  expect(await verify(c,mock(repo))).toMatchObject({kind:'verified',provider:'github',external_id:'karpathy/nanoGPT'});
+  expect(await verify(c,mock(repo,404))).toBeNull();
+  expect(await verify(c,mock({...repo,archived:true}))).toBeNull();
+  expect(await verify({...c,title:'Invented tool'},mock(repo))).toBeNull();
+  expect(await verify({...c,external_id:'../../etc'},async()=>{throw Error('Must not fetch');})).toBeNull();
+ });
+ it('verifies tools through Wikidata and rejects people and companies',async()=>{
+  const data=(cls:string)=>({entities:{Q1:{labels:{en:{value:'Raspberry Pi'}},claims:{P31:[{mainsnak:{datavalue:{value:{id:cls}}}}]}}}});
+  const c={category:'tools' as const,title:'Raspberry Pi',provider:'wikidata',external_id:'Q1'};
+  expect(await verify(c,mock(data('Q5838316')))).toMatchObject({kind:'verified',provider:'wikidata'});
+  expect(await verify(c,mock(data('Q5')))).toBeNull();expect(await verify(c,mock(data('Q783794')))).toBeNull();
+  expect(await verify({...c,provider:'authored'},mock(data('Q5838316')))).toBeNull();
+ });
+ it('keeps AI workflows authored and only links official docs',async()=>{
+  expect(await verify({category:'ai_workflows',title:'Ask for a rubric first'},async()=>{throw Error('Must not fetch');})).toMatchObject({kind:'authored'});
+  expect(await verify({category:'ai_workflows',title:'Prompt caching',url:'https://docs.claude.com/en/docs/build-with-claude/prompt-caching'},mock({}))).toMatchObject({kind:'verified',provider:'docs.claude.com'});
+  expect(await verify({category:'ai_workflows',title:'Hype',url:'https://random-blog.example/ai'},mock({}))).toBeNull();
+ });
  it('sets movie/show type from Wikidata assertions',async()=>{const candidate={category:'films' as const,title:'Example',provider:'wikidata',external_id:'Q123'};const data=(id:string)=>({entities:{Q123:{labels:{en:{value:'Example'}},claims:{P31:[{mainsnak:{datavalue:{value:{id}}}}]}}}});expect(await verify(candidate,mock(data('Q5398426')))).toMatchObject({media_type:'show'});expect(await verify(candidate,mock(data('Q5')))).toBeNull();});
 });

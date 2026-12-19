@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import type {Recommendation,State} from '../types';
-import {verify,providers} from '../verifier';
+import {aiDocs,verify,providers} from '../verifier';
 import {safeProfile,type Proposal} from './claude';
 import {publicRequest,publicHosts,transport,type Transport} from './network';
 import {validate} from '../schema';
@@ -17,7 +17,7 @@ export class Catalog{
  async prepare(p:Proposal,state:State,signal?:AbortSignal):Promise<Recommendation|null>{
   const at=new Date().toISOString(),json=async(url:string)=>{const r=await publicRequest(url,publicHosts,this.http,2_000_000,signal);if(r.status!==200)throw Error('Catalog lookup failed');return JSON.parse(r.text);};
   try{
-   const verification=await verify({...p,external_id:p.external_id??undefined,url:p.url??undefined},async url=>{const r=await publicRequest(url,[...publicHosts,...providers],this.http,2_000_000,signal);return {status:r.status,json:async()=>JSON.parse(r.text),headers:{get:(k:string)=>r.headers[k]??null}};},at);
+   const verification=await verify({...p,external_id:p.external_id??undefined,url:p.url??undefined},async url=>{const r=await publicRequest(url,[...publicHosts,...providers,...aiDocs],this.http,2_000_000,signal);return {status:r.status,json:async()=>JSON.parse(r.text),headers:{get:(k:string)=>r.headers[k]??null}};},at);
    if(!verification)return null;
    let creator='',genres:string[]=[],coverUrl:string|null=null,url=p.url,title=p.title,summary='',year:number|null=null,pages:number|null=null,wikiTitle:string|null=p.wikipedia??null,wikiTrusted=false;
    if(verification.provider==='openlibrary'){
@@ -34,11 +34,19 @@ export class Catalog{
     url=typeof a.collectionViewUrl==='string'&&new URL(a.collectionViewUrl).protocol==='https:'?a.collectionViewUrl:`https://itunes.apple.com/lookup?id=${p.external_id}`;
     coverUrl=typeof a.artworkUrl100==='string'?a.artworkUrl100:null;
     genres=Array.isArray(a.genres)?a.genres.filter((s:unknown)=>typeof s==='string').slice(0,5):[];
+   }else if(verification.provider==='github'){
+    const r=await json(`https://api.github.com/repos/${verification.external_id}`);
+    title=r.full_name;creator=typeof r.owner?.login==='string'?r.owner.login:'';url=typeof r.html_url==='string'&&r.html_url.startsWith('https://github.com/')?r.html_url:`https://github.com/${verification.external_id}`;
+    if(typeof r.description==='string'&&r.description.trim())summary=sentences(r.description);
+    genres=Array.isArray(r.topics)?r.topics.filter((s:unknown)=>typeof s==='string').slice(0,5):[];
+    if(typeof r.language==='string'&&!genres.includes(r.language))genres.unshift(r.language);
+    year=yearOf(r.created_at);
+    if(typeof r.owner?.avatar_url==='string'&&new URL(r.owner.avatar_url).hostname==='avatars.githubusercontent.com')coverUrl=r.owner.avatar_url;
    }else if(verification.provider==='wikidata'){
     const b=(await json(`https://www.wikidata.org/wiki/Special:EntityData/${p.external_id}.json`)).entities[p.external_id!];
     const claims=(prop:string)=>b.claims?.[prop]?.map((x:any)=>x.mainsnak?.datavalue?.value).filter(Boolean)??[];
     const image=claims('P18')[0];if(typeof image==='string')coverUrl=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(image)}?width=450`;
-    const director=claims('P57')[0]?.id;if(/^Q\d+$/.test(director??'')){const person=(await json(`https://www.wikidata.org/wiki/Special:EntityData/${director}.json`)).entities[director];creator=person.labels?.en?.value??'';}
+    const director=(claims('P57')[0]??claims('P178')[0]??claims('P176')[0])?.id;if(/^Q\d+$/.test(director??'')){const person=(await json(`https://www.wikidata.org/wiki/Special:EntityData/${director}.json`)).entities[director];creator=person.labels?.en?.value??'';}
     url=`https://www.wikidata.org/wiki/${p.external_id}`;
     year=yearOf(claims('P577')[0]?.time);
     const site=b.sitelinks?.enwiki?.title;if(typeof site==='string'){wikiTitle=site;wikiTrusted=true;}

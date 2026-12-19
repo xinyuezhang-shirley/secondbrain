@@ -1,3 +1,4 @@
+import {categories} from '../types';
 import {calendarMinutes} from '../planning';
 import {App,FileSystemAdapter,ItemView,Menu,Modal,Notice,Plugin,PluginSettingTab,Setting,SuggestModal,TFile,WorkspaceLeaf,normalizePath} from 'obsidian';
 import {promises as fs} from 'node:fs';
@@ -185,7 +186,7 @@ export default class SecondBrainPlugin extends Plugin{
    resource:p=>vault.resource(p),open:mode=>view.show(mode),
    settings:()=>{const s=(this.app as App&{setting?:{open:()=>void;openTabById:(id:string)=>void}}).setting;s?.open();s?.openTabById(this.manifest.id);},
    refresh:(c:Category,id?:string)=>id?svc.refresh(c,id):brain.refresh(c),
-   refreshAll:async()=>{for(const c of ['books','audiobooks','podcasts','films','documentaries','essays','courses','skills','experiences','creative_prompts'] as Category[])await brain.refresh(c);},
+   refreshAll:async()=>{for(const c of categories)await brain.refresh(c);},
    pin:id=>svc.pin(id),feedback:(id,k,d)=>svc.feedback(id,k,d),reflect:id=>svc.reflect(id),
    fileNote:(id,t)=>svc.fileNote(id,t),goal:(id,g)=>svc.addToGoal(id,g),seeAlso:(id,k)=>svc.seeAlso(id,k),
    setAside:(id,k)=>svc.setAside(id,k),restore:id=>svc.restore(id),talk:(id,t,h)=>svc.talk(id,t,h),
